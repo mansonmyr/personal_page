@@ -266,14 +266,26 @@ const MISSIONS = {
   },
 };
 
+/* Leo constellation: sections as the Lion's stars (approx. sky shape, z for depth) */
 const PLANETS = [
-  { key: 'about',      name: 'OKH Prime',         color: 0x7c5cff, radius: 1.55, pos: [0, 0.2, 0],       ring: false, station: 'home' },
-  { key: 'experience', name: 'HKUST Station',     color: 0x6ee7ff, radius: 1.0,  pos: [-5.5, 1.2, -2.5], ring: false, station: 'station' },
-  { key: 'projects',   name: 'OrganelleScope',    color: 0x6ee7a0, radius: 1.15, pos: [5.6, -0.8, -1.5], ring: true,  station: 'observatory' },
-  { key: 'research',   name: 'Publishing Nebula', color: 0xf0a6ff, radius: 1.05, pos: [-4.2, -2.2, 3.0], ring: false, station: 'spire' },
-  { key: 'education',  name: 'Monash Academy',    color: 0xffc46e, radius: 0.9,  pos: [4.3, 2.4, 2.8],   ring: true,  station: 'campus' },
-  { key: 'skills',     name: 'Instrument Ring',   color: 0xa78bfa, radius: 0.8,  pos: [-1.8, 3.0, -5.0], ring: false, station: 'ringstation' },
-  { key: 'contact',    name: 'Beacon',            color: 0xff8fb0, radius: 0.75, pos: [1.6, -3.2, 4.6],  ring: false, station: 'beacon' },
+  { key: 'about',      name: 'Regulus · α',  color: 0xcfe4ff, radius: 0.42, pos: [0, -2.9, 0.4],   star: 1.0 },
+  { key: 'experience', name: 'Denebola · β', color: 0xffd9e8, radius: 0.38, pos: [5.9, 1.7, -0.6], star: 0.9 },
+  { key: 'projects',   name: 'Algieba · γ',  color: 0xffe3b8, radius: 0.36, pos: [-4.9, 0.8, 0.5], star: 0.8 },
+  { key: 'research',   name: 'Zosma · δ',    color: 0xd9c9ff, radius: 0.34, pos: [4.4, 3.0, 0.8],  star: 0.75 },
+  { key: 'education',  name: 'Chertan · θ',  color: 0xc2f0dd, radius: 0.32, pos: [1.7, 1.1, -0.3], star: 0.65 },
+  { key: 'skills',     name: 'Rasalas · μ',  color: 0xffdfc2, radius: 0.30, pos: [-6.5, 3.4, 0.6], star: 0.6 },
+  { key: 'contact',    name: 'Algenubi · ε', color: 0xc2e8ff, radius: 0.30, pos: [-5.7, 2.1, -0.5], star: 0.6 },
+];
+
+/* constellation lines (Sickle + body triangle) */
+const LEO_LINES = [
+  ['about', 'projects'],       // Regulus → Algieba
+  ['projects', 'contact'],     // Algieba → Algenubi (sickle)
+  ['contact', 'skills'],       // Algenubi → Rasalas (sickle)
+  ['about', 'education'],      // Regulus → Chertan
+  ['education', 'experience'], // Chertan → Denebola
+  ['education', 'research'],   // Chertan → Zosma (triangle)
+  ['research', 'experience'],  // Zosma → Denebola (triangle)
 ];
 
 /* ---------------- DOM refs ---------------- */
@@ -305,7 +317,7 @@ setInterval(() => {
 
 /* ---------------- Three.js scene ---------------- */
 let renderer, scene, camera, controls, raycaster, pointer;
-let planetMeshes = [], starField, hovered = null;
+let planetMeshes = [], starField, hovered = null, leoLines = null;
 let sceneStarted = false, animId = null;
 let focus = null;            // focused planet object or null
 let fly = null;              // {t, dur, fromPos, fromTarget, toPos, toTarget, onDone}
@@ -415,23 +427,42 @@ function buildScene() {
   renderer = new THREE.WebGLRenderer({ canvas, antialias: !isMobile, alpha: true });
   renderer.setPixelRatio(Math.min(devicePixelRatio, isMobile ? 1.5 : 2));
   scene = new THREE.Scene();
-  scene.fog = new THREE.FogExp2(0x050510, 0.016);
+  scene.background = new THREE.Color(0x141430);
+  scene.fog = new THREE.FogExp2(0x141430, 0.012);
   camera = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, 0.1, 300);
-  camera.position.set(0, 5, 16);
+  camera.position.set(0, 3, 14);
 
   controls = new OrbitControls(camera, renderer.domElement);
   controls.enableDamping = true;
   controls.dampingFactor = 0.06;
   controls.minDistance = 6;
-  controls.maxDistance = 45;
+  controls.maxDistance = 40;
   controls.autoRotate = !reducedMotion;
-  controls.autoRotateSpeed = 0.5;
+  controls.autoRotateSpeed = 0.35;
 
-  scene.add(new THREE.AmbientLight(0x8888ff, 0.65));
-  const sun = new THREE.PointLight(0xffffff, 2.4, 90); sun.position.set(10, 14, 12); scene.add(sun);
-  const rim = new THREE.PointLight(0x6ee7ff, 1.5, 70); rim.position.set(-12, -6, -10); scene.add(rim);
+  scene.add(new THREE.AmbientLight(0xb8c8ff, 1.1));
+  const sun = new THREE.PointLight(0xffffff, 2.0, 90); sun.position.set(10, 14, 12); scene.add(sun);
+  const rim = new THREE.PointLight(0xd8c9ff, 1.2, 70); rim.position.set(-12, -6, -10); scene.add(rim);
 
-  // Starfield
+  // soft pastel nebula backdrop (large sprites)
+  const nebulas = [
+    { color: 0xc9b8ff, pos: [-24, 14, -40], scale: 58 },  // lavender
+    { color: 0xb8e8ff, pos: [30, -8, -48],  scale: 66 },  // baby blue
+    { color: 0xffd9ec, pos: [6, 26, -55],   scale: 52 },  // rose
+    { color: 0xd9fff0, pos: [-30, -18, -44],scale: 50 },  // mint
+    { color: 0xffeccf, pos: [22, 18, -40],  scale: 44 },  // peach
+  ];
+  nebulas.forEach(n => {
+    const sprite = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: makeGlowTexture(), color: n.color, transparent: true,
+      blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.18,
+    }));
+    sprite.scale.set(n.scale, n.scale, 1);
+    sprite.position.set(...n.pos);
+    scene.add(sprite);
+  });
+
+  // Starfield (icy pastel points)
   const starGeo = new THREE.BufferGeometry();
   const starCount = QUALITY.stars;
   const pos = new Float32Array(starCount * 3);
@@ -444,61 +475,69 @@ function buildScene() {
   }
   starGeo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   starField = new THREE.Points(starGeo, new THREE.PointsMaterial({
-    color: 0xbfd8ff, size: 0.35, sizeAttenuation: true, transparent: true, opacity: 0.85,
+    color: 0xf4f8ff, size: 0.4, sizeAttenuation: true, transparent: true, opacity: 0.9,
     map: makeGlowTexture(), depthWrite: false, blending: THREE.AdditiveBlending,
   }));
   scene.add(starField);
 
-  // home glow
-  const homeGlow = new THREE.Sprite(new THREE.SpriteMaterial({
-    map: makeGlowTexture(), color: 0x7c5cff, transparent: true,
-    blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.85,
-  }));
-  homeGlow.scale.set(10, 10, 1);
-  homeGlow.position.set(...PLANETS[0].pos);
-  scene.add(homeGlow);
-
-  // Planets + stations
+  // Section stars (Leo) + stations
   planetMeshes = [];
   PLANETS.forEach(p => {
     const group = new THREE.Group();
-    const mat = new THREE.MeshStandardMaterial({
-      color: p.color, roughness: 0.4, metalness: 0.25,
-      emissive: p.color, emissiveIntensity: 0.32,
-    });
-    const mesh = new THREE.Mesh(new THREE.SphereGeometry(p.radius, QUALITY.seg, QUALITY.seg), mat);
-    group.add(mesh);
-    const wire = new THREE.Mesh(
-      new THREE.SphereGeometry(p.radius * 1.22, 20, 20),
-      new THREE.MeshBasicMaterial({ color: p.color, wireframe: true, transparent: true, opacity: 0.12 })
+    // glowing star core
+    const core = new THREE.Mesh(
+      new THREE.SphereGeometry(p.radius * 2.6, QUALITY.seg, QUALITY.seg),
+      new THREE.MeshBasicMaterial({ color: 0xffffff })
     );
-    group.add(wire);
-    if (p.ring) {
-      const ring = new THREE.Mesh(
-        new THREE.RingGeometry(p.radius * 1.5, p.radius * 2.1, 56),
-        new THREE.MeshBasicMaterial({ color: p.color, transparent: true, opacity: 0.3, side: THREE.DoubleSide })
-      );
-      ring.rotation.x = Math.PI / 2.4;
-      group.add(ring);
+    group.add(core);
+    // soft halo sprite — brightness by star magnitude
+    const halo = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: makeGlowTexture(), color: p.color, transparent: true,
+      blending: THREE.AdditiveBlending, depthWrite: false,
+      opacity: 0.55 + p.star * 0.35,
+    }));
+    halo.scale.setScalar(7 + p.star * 8);
+    halo.userData.baseOp = 0.6 + p.star * 0.35;
+    group.add(halo);
+    // twinkle cross (diffraction spikes) for the brightest stars
+    if (p.star >= 0.75) {
+      const spike = new THREE.Sprite(new THREE.SpriteMaterial({
+        map: makeGlowTexture(), color: 0xffffff, transparent: true,
+        blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.5,
+      }));
+      spike.scale.set(16 + p.star * 10, 0.5, 1);
+      group.add(spike);
     }
-    const station = buildStation(p.station, p.color, p.radius);
-    station.scale.set(1, 0.02, 1);           // folded flat into the planet (pop-up book)
+    // pick raycast target = core (mesh)
+    const mesh = core;
+    const wire = halo; // reuse halo as hover-pulse object
+
+    const station = buildStation(p.station || p.key, p.color, Math.max(0.55, p.radius * 1.5));
+    station.scale.set(1, 0.02, 1);
     station.visible = false;
     group.add(station);
-
-    // orbit line
-    const rr = Math.hypot(p.pos[0], p.pos[2]);
-    if (rr > 0.1) {
-      const orbit = new THREE.EllipseCurve(0, 0, rr, rr).getPoints(90);
-      const orbitGeo = new THREE.BufferGeometry().setFromPoints(orbit.map(v => new THREE.Vector3(v.x, p.pos[1] * 0.15, v.y)));
-      scene.add(new THREE.LineLoop(orbitGeo, new THREE.LineBasicMaterial({ color: p.color, transparent: true, opacity: 0.10 })));
-    }
 
     group.position.set(...p.pos);
     group.userData = { planet: p };
     scene.add(group);
     planetMeshes.push({ group, mesh, wire, station, p, baseY: p.pos[1], phase: Math.random() * Math.PI * 2 });
   });
+
+  // Constellation lines (Sickle + triangle), drawn star to star
+  const lineMat = new THREE.LineBasicMaterial({ color: 0xe8f1ff, transparent: true, opacity: 0.5 });
+  leoLines = new THREE.Group();
+  LEO_LINES.forEach(([a, b]) => {
+    const pa = planetMeshes.find(o => o.p.key === a).group.position;
+    const pb = planetMeshes.find(o => o.p.key === b).group.position;
+    const mid = pa.clone().lerp(pb, 0.5);
+    // slight bow outward from constellation center for elegance
+    const center = new THREE.Vector3(0, 0.5, 0);
+    const bow = mid.clone().sub(center).normalize().multiplyScalar(0.25);
+    const curve = new THREE.QuadraticBezierCurve3(pa, mid.add(bow), pb);
+    const geo = new THREE.BufferGeometry().setFromPoints(curve.getPoints(24));
+    leoLines.add(new THREE.Line(geo, lineMat));
+  });
+  scene.add(leoLines);
 
   raycaster = new THREE.Raycaster();
   pointer = new THREE.Vector2(-10, -10);
@@ -641,12 +680,12 @@ function focusPlanet(obj) {
   const planetPos = new THREE.Vector3(...obj.p.pos);
   const dir = camera.position.clone().sub(planetPos).normalize();
   if (dir.length() < 0.01) dir.set(0, 0.4, 1).normalize();
-  const dist = obj.p.radius * 4.2 + 3.4;
+  const dist = 6.5 + obj.p.star * 1.5;
   fly = {
     t: 0, dur: reducedMotion ? 0.01 : 1.6,
     fromPos: camera.position.clone(),
     fromTarget: controls.target.clone(),
-    toPos: planetPos.clone().add(dir.multiplyScalar(dist)).add(new THREE.Vector3(0, obj.p.radius * 0.7, 0)),
+    toPos: planetPos.clone().add(dir.multiplyScalar(dist)).add(new THREE.Vector3(0, 1.2, 0)),
     toTarget: planetPos.clone(),
     obj,
   };
@@ -654,17 +693,21 @@ function focusPlanet(obj) {
   controls.autoRotate = false;
   stationPop = 0;
   obj.station.visible = true;
+  obj.wire.userData.wasOp = obj.wire.material.opacity;
+  obj.wire.material.opacity = 0.25;
   spawnHudPanels(obj.p.key);
   // DOM chrome
   focusControls.hidden = false;
   focusTitle.textContent = obj.p.name;
-  focusSub.textContent = MISSIONS[obj.p.key].label;
+  focusSub.textContent = MISSIONS[obj.p.key].label + ' · ' + obj.p.name;
   hideTooltip();
   hint.style.opacity = '0.35';
 }
 
+let focusObjWire = null;
 function unfocus() {
   if (!focus) return;
+  focusObjWire = focus.wire;
   const planetPos = new THREE.Vector3(...focus.p.pos);
   fly = {
     t: 0, dur: reducedMotion ? 0.01 : 1.2,
@@ -674,6 +717,7 @@ function unfocus() {
     toTarget: new THREE.Vector3(0, 0, 0),
     obj: null,
   };
+  if (focusObjWire) { focusObjWire.material.opacity = focusObjWire.userData.wasOp ?? 0.7; focusObjWire = null; }
   focus = null;
   disposeHudPanels();
   focusControls.hidden = true;
@@ -682,9 +726,10 @@ function unfocus() {
 }
 
 function animate() {
-  animId = requestAnimationFrame(animate);
-  const t = clock.getElapsedTime();
-  const dt = Math.min(clock.getDelta ? 0.05 : 0.05, 0.05);
+  try {
+    animId = requestAnimationFrame(animate);
+    const t = clock.getElapsedTime();
+    const dt = 0.016;
 
   // camera fly animation
   if (fly) {
@@ -705,11 +750,11 @@ function animate() {
   if (!reducedMotion) {
     planetMeshes.forEach(o => {
       o.mesh.rotation.y = t * 0.22 + o.phase;
-      o.wire.rotation.y = -t * 0.1;
+      o.wire.scale.setScalar((7 + o.p.star * 8) * (1 + Math.sin(t * 1.6 + o.phase * 3) * 0.08));
       if (o !== focus) o.group.position.y = o.baseY + Math.sin(t * 0.7 + o.phase) * 0.22;
     });
     if (starField) starField.rotation.y = t * 0.008;
-    if (hovered) hovered.wire.material.opacity = 0.3 + Math.sin(t * 5) * 0.12;
+    if (hovered) hovered.wire.material.opacity = 0.75 + Math.sin(t * 5) * 0.15;
     if (focus) {
       focus.mesh.rotation.y = t * 0.06;
       // pop-up book: station parts rise with spring easing
@@ -752,6 +797,12 @@ function animate() {
   }
   controls.update();
   renderer.render(scene, camera);
+  } catch (err) {
+    cancelAnimationFrame(animId);
+    hint.textContent = 'ANIMATION ERROR: ' + err.message;
+    hint.style.color = '#ff8fb0';
+    console.error('galaxy animate error', err);
+  }
 }
 
 function startScene() {
@@ -763,6 +814,7 @@ function startScene() {
     }
     sceneStarted = true;
   }
+  stage.prepend(canvas); // canvas above stage backdrop, below stage UI
   stage.hidden = false;
   document.body.style.overflow = 'hidden';
   clock.start();
@@ -787,7 +839,7 @@ function updatePointer(e) {
 
 function hideTooltip() {
   tooltip.hidden = true;
-  if (hovered) { hovered.wire.material.opacity = 0.12; hovered = null; }
+  if (hovered) { hovered.wire.material.opacity = hovered.wire.userData.baseOp ?? (hovered.wire.userData.baseOp = hovered.wire.material.opacity); hovered.wire.material.opacity = hovered.wire.userData.baseOp; hovered = null; }
   if (renderer) renderer.domElement.style.cursor = 'grab';
 }
 
@@ -931,7 +983,7 @@ document.getElementById('focus-back').addEventListener('click', unfocus);
 
 /* ---------------- Wire up buttons ---------------- */
 introEnter.addEventListener('click', () => dismissIntro());
-resetBtn.addEventListener('click', () => { unfocus(); if (camera) { camera.position.set(0, 5, 16); controls.target.set(0, 0, 0); controls.update(); } });
+resetBtn.addEventListener('click', () => { unfocus(); if (camera) { camera.position.set(0, 3, 14); controls.target.set(0, 0, 0); controls.update(); } });
 
 function dismissIntro() {
   if (introOverlay) introOverlay.classList.add('dismissed');
@@ -956,7 +1008,7 @@ function beginDrag(obj) {
   const hit = new THREE.Vector3();
   raycaster.setFromCamera(pointer, camera);
   if (raycaster.ray.intersectPlane(dragPlane, hit)) dragOffset.copy(hit).sub(obj.group.position);
-  obj.wire.material.opacity = 0.5;
+  obj.wire.material.opacity = 0.95;
   canvas.style.cursor = 'grabbing';
   hideTooltip();
 }
@@ -976,7 +1028,7 @@ function moveDrag() {
 
 function endDrag() {
   if (!dragObj) return;
-  dragObj.wire.material.opacity = 0.12;
+  dragObj.wire.material.opacity = dragObj.wire.userData.baseOp ?? 0.7;
   dragObj = null; dragPlane = null;
   canvas.style.cursor = 'grab';
 }
@@ -1029,9 +1081,9 @@ function startFallbackScene(reason) {
     const sx = Math.min(w() / 1280, 1.6), sy = Math.min(h() / 720, 1.6), s = Math.min(sx, sy);
     return PLANETS.map(p => ({
       ...p,
-      x: w() / 2 + p.pos[0] * s * 62,
-      y: h() / 2 + p.pos[1] * s * 62,
-      r: p.radius * s * 9 + 7,
+      x: w() / 2 + p.pos[0] * s * 74,
+      y: h() / 2 - p.pos[1] * s * 74,
+      r: p.radius * s * 30 * p.star + 5,
       glow: 0, tw: Math.random() * Math.PI * 2,
     }));
   };
@@ -1050,26 +1102,44 @@ function startFallbackScene(reason) {
       ctx.beginPath(); ctx.arc(s.x * w(), s.y * h(), s.r, 0, 7);
       ctx.fillStyle = `rgba(191,216,255,${s.a})`; ctx.fill();
     });
+    // Leo constellation lines
+    ctx.save();
+    ctx.strokeStyle = 'rgba(216,230,255,0.35)';
+    ctx.lineWidth = 1.2;
+    LEO_LINES.forEach(([a, b]) => {
+      const wa = worlds.find(o => o.key === a), wb = worlds.find(o => o.key === b);
+      if (!wa || !wb) return;
+      ctx.beginPath(); ctx.moveTo(wa.x, wa.y); ctx.lineTo(wb.x, wb.y); ctx.stroke();
+    });
+    ctx.restore();
     worlds.forEach(o => {
       const hover = fallback && fallback.hoveredKey === o.key;
       o.glow += (hover ? 1 : 0) * 0.1 - (hover ? 0 : 1) * 0.05;
       o.glow = Math.max(0, Math.min(1, o.glow));
-      const bob = reducedMotion ? 0 : Math.sin(t * 0.8 + o.tw) * 5;
-      const g = ctx.createRadialGradient(o.x, o.y + bob, o.r * 0.5, o.x, o.y + bob, o.r * (2.6 + o.glow));
+      const tw = reducedMotion ? 1 : 1 + Math.sin(t * 1.6 + o.tw * 3) * 0.08;
+      const bob = reducedMotion ? 0 : Math.sin(t * 0.8 + o.tw) * 4;
       const c = `#${o.color.toString(16).padStart(6, '0')}`;
-      g.addColorStop(0, c + '55'); g.addColorStop(1, c + '00');
+      // halo
+      const g = ctx.createRadialGradient(o.x, o.y + bob, o.r * 0.3, o.x, o.y + bob, o.r * (3 + o.star * 1.5 + o.glow));
+      g.addColorStop(0, c + 'aa'); g.addColorStop(1, c + '00');
       ctx.fillStyle = g;
-      ctx.beginPath(); ctx.arc(o.x, o.y + bob, o.r * (2.6 + o.glow), 0, 7); ctx.fill();
-      ctx.beginPath(); ctx.arc(o.x, o.y + bob, o.r, 0, 7);
-      ctx.fillStyle = c; ctx.globalAlpha = 0.85; ctx.fill(); ctx.globalAlpha = 1;
-      if (o.ring) {
-        ctx.beginPath(); ctx.ellipse(o.x, o.y + bob, o.r * 2, o.r * 0.7, -0.5, 0, 7);
-        ctx.strokeStyle = c + '88'; ctx.lineWidth = 2; ctx.stroke();
-      }
+      ctx.beginPath(); ctx.arc(o.x, o.y + bob, o.r * (3 + o.star * 1.5 + o.glow), 0, 7); ctx.fill();
+      // star core
+      ctx.beginPath(); ctx.arc(o.x, o.y + bob, o.r * 0.5 * tw, 0, 7);
+      ctx.fillStyle = '#ffffff'; ctx.globalAlpha = 0.95; ctx.fill(); ctx.globalAlpha = 1;
+      ctx.beginPath(); ctx.arc(o.x, o.y + bob, o.r * 0.5 * tw, 0, 7);
+      ctx.fillStyle = c; ctx.globalAlpha = 0.55; ctx.fill(); ctx.globalAlpha = 1;
+      // sparkle cross
+      const sl = o.r * (1.8 + o.star);
+      ctx.strokeStyle = c + 'cc'; ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(o.x - sl, o.y + bob); ctx.lineTo(o.x + sl, o.y + bob);
+      ctx.moveTo(o.x, o.y + bob - sl); ctx.lineTo(o.x, o.y + bob + sl);
+      ctx.stroke();
       ctx.font = '10px "Space Mono", monospace';
-      ctx.fillStyle = hover ? '#6ee7ff' : 'rgba(147,163,200,.8)';
+      ctx.fillStyle = hover ? '#a8e6ff' : 'rgba(166,179,216,.85)';
       ctx.textAlign = 'center';
-      ctx.fillText(o.name.toUpperCase(), o.x, o.y + bob + o.r + 18);
+      ctx.fillText(o.name.toUpperCase(), o.x, o.y + bob + o.r + 16);
     });
     raf = requestAnimationFrame(draw);
   }
