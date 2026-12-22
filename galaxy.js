@@ -254,8 +254,8 @@ const MISSIONS = {
         <p><i>Click a certificate below to view it inside this window.</i></p>`,
         tags: ['Stanford', 'Google', 'IBM', 'CITI'],
         links: [
-          { t: '◎ Code in Place — Stanford', u: 'https://codeinplace.stanford.edu/cip6/certificate/1r3auj', embed: true },
-          { t: '◎ Python for ML & DS — Udemy', u: 'https://www.udemy.com/certificate/UC-db310a9c-894b-4d5f-813c-1e81deb2a524/', embed: true },
+          { t: '◎ Code in Place — Stanford', u: 'assets/certificates/code-in-place.png', local: true },
+          { t: '◎ Python for ML & DS — Udemy', u: 'assets/certificates/udemy-python-ml.png', local: true },
           { t: '◎ M1 in SQL — TalentLabs', u: 'https://www.talentlabs.org/certificate/4_pXTTysTZOiuXL4d-5rlw', embed: true },
         ],
       },
@@ -957,8 +957,16 @@ function animate() {
 
 function startScene() {
   if (!sceneStarted) {
-    try { buildScene(); } catch (err) {
+    try {
+      buildScene();
+      // force a first render: some contexts initialize but fail on first draw
+      renderer.render(scene, camera);
+    } catch (err) {
       console.error('galaxy build error', err);
+      sceneStarted = false;
+      // release the failed renderer before 2D fallback claims the canvas
+      try { renderer.dispose(); } catch {}
+      try { canvas.getContext('2d'); } catch {}
       startFallbackScene(err.message);
       return;
     }
@@ -1036,8 +1044,8 @@ function openWizard(key) {
     div.setAttribute('aria-hidden', i !== 0);
     let links = '';
     if (s.links) links = `<div class="slide-tags">${s.links.map(l =>
-      l.embed || l.project
-        ? `<button class="slide-btn" type="button" data-embed="${l.u}" data-project="${l.project || ''}">${l.t}</button>`
+      l.embed || l.project || l.local
+        ? `<button class="slide-btn" type="button" data-embed="${l.u}" data-project="${l.project || ''}" data-local="${l.local ? 'true' : ''}">${l.t}</button>`
         : `<a class="slide-btn" href="${l.u}"${l.dl ? ' download' : ' target="_blank" rel="noreferrer"'}>${l.t}</a>`).join('')}</div>`;
     div.innerHTML = `<h3>${s.h}</h3><div class="slide-meta">${s.meta}</div>${s.body}
       ${s.tags ? `<div class="slide-tags">${s.tags.map(t => `<span>${t}</span>`).join('')}</div>` : ''}${links}`;
@@ -1120,7 +1128,51 @@ const viewerFallback = document.getElementById('viewer-fallback');
 const viewerLoading = document.getElementById('viewer-loading');
 const viewerPanel = viewer.querySelector('.viewer-panel');
 
-function openViewer(url, title, kicker, anchorScreenPos) {
+function openCertImage(url, title, anchorScreenPos) {
+  // premium certificate display: framed image, zoom in/out, fit
+  viewer.dataset.mode = 'cert';
+  viewerTitle.textContent = title;
+  viewerKicker.textContent = 'CERTIFICATE · VERIFIED COPY';
+  viewerFallback.hidden = true;
+  viewerLoading.classList.add('done');
+  viewerFrame.src = 'about:blank';
+  const body = document.getElementById('viewer-body');
+  let cert = document.getElementById('cert-view');
+  if (!cert) {
+    cert = document.createElement('div');
+    cert.id = 'cert-view';
+    cert.className = 'cert-view';
+    cert.innerHTML = `
+      <div class="cert-stage" id="cert-stage"><img id="cert-img" alt="Certificate" draggable="false"></div>
+      <div class="cert-controls">
+        <button class="icon-btn" type="button" id="cert-zoom-out" aria-label="Zoom out">
+          <svg viewBox="0 0 16 16"><path d="M3 8h10" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+        </button>
+        <button class="dock-chip" type="button" id="cert-fit">Fit</button>
+        <button class="icon-btn" type="button" id="cert-zoom-in" aria-label="Zoom in">
+          <svg viewBox="0 0 16 16"><path d="M8 3v10M3 8h10" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+        </button>
+      </div>`;
+    body.appendChild(cert);
+  }
+  const img = cert.querySelector('#cert-img');
+  img.src = url;
+  let scale = 1;
+  const stage = cert.querySelector('#cert-stage');
+  const apply = () => { img.style.transform = `scale(${scale})`; };
+  apply();
+  cert.querySelector('#cert-zoom-in').onclick = () => { scale = Math.min(4, scale * 1.25); apply(); };
+  cert.querySelector('#cert-zoom-out').onclick = () => { scale = Math.max(0.5, scale / 1.25); apply(); };
+  cert.querySelector('#cert-fit').onclick = () => { scale = 1; apply(); };
+  viewer.hidden = false;
+  if (anchorScreenPos) {
+    viewerPanel.style.setProperty('--sx', anchorScreenPos.x + 'px');
+    viewerPanel.style.setProperty('--sy', anchorScreenPos.y + 'px');
+    viewerPanel.classList.add('from-star');
+  } else viewerPanel.classList.remove('from-star');
+}
+
+function openViewer(url, title, kicker, anchorScreenPos, isLocal) {
   viewerTitle.textContent = title;
   viewerKicker.textContent = kicker || 'EXTERNAL LINK';
   viewer.dataset.mode = 'iframe';
@@ -1128,7 +1180,6 @@ function openViewer(url, title, kicker, anchorScreenPos) {
   if (pvEl) pvEl.innerHTML = '';
   viewerFallback.hidden = true;
   viewerLoading.classList.remove('done');
-  viewerFrame.src = url;
   viewer.hidden = false;
   // star-anchored pop-in
   if (anchorScreenPos) {
@@ -1142,7 +1193,8 @@ function openViewer(url, title, kicker, anchorScreenPos) {
   let settled = false;
   const done = () => { viewerLoading.classList.add('done'); settled = true; };
   viewerFrame.onload = () => setTimeout(done, 350);
-  setTimeout(() => {
+  viewerFrame.src = url;
+  if (!isLocal) setTimeout(() => {
     if (!settled && viewer.dataset.mode === 'iframe' && !viewer.hidden) {
       // couldn't load (likely embedding blocked)
       viewerFallback.hidden = false;
@@ -1157,6 +1209,8 @@ function closeViewer() {
   viewerFrame.src = 'about:blank';
   const pv = document.getElementById('pv-content');
   if (pv) pv.innerHTML = '';
+  const cert = document.getElementById('cert-view');
+  if (cert) { cert.querySelector('#cert-img').src = ''; }
 }
 
 document.getElementById('viewer-close').addEventListener('click', closeViewer);
@@ -1219,16 +1273,18 @@ viewer.addEventListener('transitionend', () => {});
 
 
 
-// intercept clicks on embed/project buttons inside wizard slides
+// intercept clicks on embed/project/local-certificate buttons inside wizard slides
 wizardStage.addEventListener('click', e => {
   const btn = e.target.closest('button[data-embed]');
   if (!btn) return;
   const url = btn.dataset.embed;
   const isProject = btn.dataset.project === 'true';
+  const isLocal = btn.dataset.local === 'true';
   // anchor: current pointer position
   const anchor = { x: e.clientX, y: e.clientY };
   if (isProject) openProjectViewer(url, anchor);
-  else openViewer(url, btn.textContent.trim(), 'CERTIFICATE', anchor);
+  else if (isLocal) openCertImage(url, btn.textContent.trim().replace('◎ ', ''), anchor);
+  else openViewer(url, btn.textContent.trim().replace('◎ ', ''), 'CERTIFICATE', anchor);
 });
 
 // keyboard
@@ -1399,11 +1455,16 @@ canvas.addEventListener('pointerdown', () => {
 let fallback = null;
 function startFallbackScene(reason) {
   const ctx = canvas.getContext('2d');
-  if (!ctx) { modeText.textContent = 'Map mode'; stage.hidden = false; return; }
+  if (!ctx) {
+    modeText.textContent = 'Star map';
+    stage.hidden = false;
+    canvas.style.background = 'radial-gradient(ellipse 60% 45% at 20% 25%, rgba(201,184,255,.16), transparent 65%), radial-gradient(ellipse 55% 40% at 80% 70%, rgba(168,230,255,.12), transparent 65%), #141430';
+    return;
+  }
   stage.hidden = false;
   stage.prepend(canvas);
   document.body.style.overflow = 'hidden';
-  modeText.textContent = 'Star map mode';
+  modeText.textContent = 'Star map';
   const w = () => innerWidth, h = () => innerHeight;
   const layout = () => {
     const sx = Math.min(w() / 1280, 1.6), sy = Math.min(h() / 720, 1.6), s = Math.min(sx, sy);
