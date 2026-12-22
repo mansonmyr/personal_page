@@ -299,8 +299,6 @@ const LEO_LINES = [
 /* ---------------- DOM refs ---------------- */
 const canvas = document.getElementById('galaxy-canvas');
 const stage = document.getElementById('galaxy-stage');
-const introOverlay = document.getElementById('intro-overlay');
-const introEnter = document.getElementById('intro-enter');
 const resetBtn = document.getElementById('reset-view');
 const tooltip = document.getElementById('holo-tooltip');
 const tooltipTag = document.getElementById('tooltip-tag');
@@ -1367,15 +1365,9 @@ let coachDone = false;
 try { coachDone = !!localStorage.getItem('okh-coach-done'); } catch {}
 if (coachDone) coach.classList.add('hidden');
 
-introEnter.addEventListener('click', () => { dismissIntro(); });
 resetBtn.addEventListener('click', () => { unfocus(); if (camera) { camera.position.set(0, 3, 14); controls.target.set(0, 0, 0); controls.update(); } });
 
-function dismissIntro() {
-  if (introOverlay) introOverlay.classList.add('dismissed');
-  setTimeout(() => { if (introOverlay && introOverlay.parentNode) introOverlay.remove(); }, 700);
-}
-
-/* Auto-launch: the 3D scene IS the site; the intro overlay reveals it */
+/* The galaxy is the main page — launch immediately */
 startScene();
 
 /* ---------------- Planet dragging (sandbox) ---------------- */
