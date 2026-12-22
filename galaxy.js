@@ -799,7 +799,7 @@ function buildShip() {
   scene.add(trailGroup);
   g.userData.trailGroup = trailGroup;
 
-  g.scale.setScalar(0.85);
+  g.scale.setScalar(0.37);
   return g;
 }
 
