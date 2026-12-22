@@ -239,7 +239,6 @@ const MISSIONS = {
         h: 'Certifications & credentials',
         meta: '2021 – 2026 · VIEW CERTIFICATES IN-PAGE',
         body: `<ul>
-        <li><b>Master of Artificial Intelligence</b> — Monash University · 08/2026–Present · WAM 82 / GPA 3.5.</li>
         <li><b>Code in Place 2026</b> — Stanford University.</li>
         <li><b>Applied AI Foundations</b> — OpenAI · 2026.</li>
         <li><b>Google AI Professional</b> — Google Career Certificate · 2026.</li>
