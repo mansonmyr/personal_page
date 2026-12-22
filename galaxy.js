@@ -251,7 +251,7 @@ const MISSIONS = {
         <li><b>Social & Behavioral RCR</b> — CITI Program · 2023–2028.</li>
         <li><b>Clinical Research Associate</b> — CCRPS · 2021–2031.</li>
         </ul>
-        <p><i>Click a certificate below to view it inside this window.</i></p>`,
+        `,
         tags: ['Stanford', 'Google', 'IBM', 'CITI'],
       },
     ],
