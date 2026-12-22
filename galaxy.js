@@ -324,7 +324,7 @@ setInterval(() => {
 
 /* ---------------- Three.js scene ---------------- */
 let renderer, scene, camera, controls, raycaster, pointer;
-let planetMeshes = [], starField, hovered = null, leoLines = null;
+let planetMeshes = [], starField, hovered = null, leoLines = null, fallback = null;
 let sceneStarted = false, animId = null;
 let focus = null;            // focused planet object or null
 let fly = null;              // {t, dur, fromPos, fromTarget, toPos, toTarget, onDone}
@@ -942,8 +942,7 @@ function animate() {
   renderer.render(scene, camera);
   } catch (err) {
     cancelAnimationFrame(animId);
-    modeText.textContent = 'ERROR: ' + err.message.slice(0, 40);
-    hudMode.classList.add('travelling');
+    modeText.textContent = 'Error: ' + (err.message || err).toString().slice(0, 50);
     console.error('galaxy animate error', err);
   }
 }
@@ -1472,8 +1471,6 @@ canvas.addEventListener('pointerdown', () => {
 }, { once: true });
 
 /* ---------------- 2D fallback scene (no WebGL) ---------------- */
-
-let fallback = null;
 function startFallbackScene(reason, targetCanvas) {
   const c = targetCanvas || canvas;
   const ctx = c.getContext('2d');
@@ -1489,12 +1486,13 @@ function startFallbackScene(reason, targetCanvas) {
   modeText.textContent = 'Star map';
   const w = () => innerWidth, h = () => innerHeight;
   const layout = () => {
-    const sx = Math.min(w() / 1280, 1.6), sy = Math.min(h() / 720, 1.6), s = Math.min(sx, sy);
+    // fill the viewport: constellation spans ~12.4 x 6.3 world units
+    const scale = Math.min(w() / 14, h() / 8);
     return PLANETS.map(p => ({
       ...p,
-      x: w() / 2 + p.pos[0] * s * 74,
-      y: h() / 2 - p.pos[1] * s * 74,
-      r: p.radius * s * 30 * p.star + 5,
+      x: w() / 2 + p.pos[0] * scale,
+      y: h() / 2 - p.pos[1] * scale,
+      r: 7 + p.star * 6,
       glow: 0, tw: Math.random() * Math.PI * 2,
     }));
   };
@@ -1563,18 +1561,19 @@ function startFallbackScene(reason, targetCanvas) {
   raf = requestAnimationFrame(draw);
 
   const pick = e => {
-    const rect = canvas.getBoundingClientRect();
+    const rect = c.getBoundingClientRect();
     const x = e.clientX - rect.left, y = e.clientY - rect.top;
     let best = null;
     worlds.forEach(o => {
       const d = Math.hypot(x - o.x, y - o.y);
-      if (d < o.r + 22) best = o;
+      if (d < o.r + 34) best = o;
     });
     return best;
   };
   const onMove = e => {
     const hit = pick(e);
     fallback = fallback || { hoveredKey: null };
+    fallback.hoveredKey = hit ? hit.key : null;
     fallback.hoveredKey = hit ? hit.key : null;
     if (hit) {
       const m = MISSIONS[hit.key];
@@ -1583,26 +1582,26 @@ function startFallbackScene(reason, targetCanvas) {
       tooltip.hidden = false;
       tooltip.style.left = Math.max(140, Math.min(innerWidth - 140, hit.x)) + 'px';
       tooltip.style.top = Math.max(120, hit.y - hit.r - 24) + 'px';
-      canvas.style.cursor = 'pointer';
-    } else { hideTooltip(); canvas.style.cursor = 'default'; }
+      c.style.cursor = 'pointer';
+    } else { hideTooltip(); c.style.cursor = 'default'; }
   };
   const onLeave = () => { fallback && (fallback.hoveredKey = null); hideTooltip(); };
   const onPick = e => {
     const hit = pick(e);
     if (hit) openWizard(hit.key);
   };
-  canvas.addEventListener('pointermove', onMove);
-  canvas.addEventListener('pointerleave', onLeave);
-  canvas.addEventListener('click', onPick);
+  c.addEventListener('pointermove', onMove);
+  c.addEventListener('pointerleave', onLeave);
+  c.addEventListener('click', onPick);
   addEventListener('resize', resize);
 
   fallback = { hoveredKey: null,
     dispose() {
       cancelAnimationFrame(raf);
-      canvas.removeEventListener('pointermove', onMove);
-      canvas.removeEventListener('pointerleave', onLeave);
-      canvas.removeEventListener('click', onPick);
-      removeEventListener('resize', onResize);
+      c.removeEventListener('pointermove', onMove);
+      c.removeEventListener('pointerleave', onLeave);
+      c.removeEventListener('click', onPick);
+      removeEventListener('resize', resize);
       fallback = null;
     } };
 }
