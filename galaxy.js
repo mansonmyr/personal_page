@@ -1813,11 +1813,15 @@ addEventListener('keydown', e => {
 /* ---------------- Voices star (testimonials) ---------------- */
 const VOICES = [
   { q: 'His reliability, integrity, and sense of responsibility is excellent. He shows strong perseverance.', who: 'Dr. Phan Chia Wei', role: 'Supervisor · University of Malaya / Johns Hopkins Berman Institute' },
-  { q: 'He left a huge impact on not only the department but my team and me. By far the best amongst the other students.', who: 'Kamal Dhaliwal, MD, SrCRA', role: 'Director · CCRPS' },
-  { q: 'A team player with a positive, can-do attitude. I would not hesitate to hire him again if the opportunity arose.', who: 'Assoc. Prof. Dr. Anna A. Che Azmi', role: 'Project Lead · University of Malaya' },
   { q: 'He communicates clearly and asks incisive questions that improve experimental design and data interpretation.', who: 'Prof. Zhen Liu, Ph.D.', role: 'Assistant Professor · HKUST(GZ), Division of Life Science' },
+  { q: 'A team player with a positive, can-do attitude. I would not hesitate to hire him again if the opportunity arose.', who: 'Assoc. Prof. Dr. Anna A. Che Azmi', role: 'Project Lead · University of Malaya' },
+  { q: 'He possesses the professional maturity to navigate complex research environments and consistently delivers high-quality work on schedule.', who: 'Dr. Marina J/P Jokim Robert', role: 'Senior Lecturer · Faculty of Medicine, Universiti Malaya' },
   { q: 'Kai Hong is highly intelligent, has excellent communication skills, and has shown himself as a meticulous professional.', who: 'Roman Shrestha, PhD', role: 'Assistant Professor · Yale/UConn InCHIP' },
+  { q: 'He consistently demonstrated exceptional academic performance and a remarkable level of critical thinking and writing skills.', who: 'Assoc. Prof. Dr. Julia Patrick Engkasan', role: 'Head, MedHEU · Faculty of Medicine, Universiti Malaya' },
+  { q: 'While Kai Hong works well on his own, he also exhibited excellent teamwork and good leadership skills working in groups.', who: 'Lim Wei Ling, PhD', role: 'Associate Professor · Sunway University' },
+  { q: 'He challenges himself and strives his best to achieve the desired end results.', who: 'Tong Yuh Koon', role: 'Associate Professor & Head of Biological Sciences · Sunway University' },
   { q: 'One of the highest levels of productivity and quality in the team. He excelled in this role.', who: 'Syneos Health', role: 'TMF Operations · Clinical Research Organization' },
+  { q: 'Manson managed to build a strong portfolio from scratch and showed strong problem-solving qualities.', who: 'Assoc. Prof. Dr. Zulkarnain', role: 'Project Lead · University of Malaya' },
 ];
 
 function buildVoicesStar() {
