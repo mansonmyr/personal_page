@@ -713,7 +713,7 @@ function buildScene() {
   vTag.scale.set(3.2, 0.8, 1);
   vTag.position.set(-10.5, -4.4, 2.5);
   scene.add(vTag);
-  planetMeshes.push({ group: (() => { const g = new THREE.Group(); g.position.copy(voicesStar.position); scene.add(g); return g; })(), mesh: voicesStar, wire: voicesStar, station: null, p: { key: 'voices', name: 'Voices', radius: 0.4, star: 0.5, color: 0xffe9b8 }, baseY: -4.5, phase: 0 });
+  planetMeshes.push({ group: (() => { const g = new THREE.Group(); g.position.copy(voicesStar.position); scene.add(g); return g; })(), mesh: voicesStar, wire: voicesStar, station: null, p: { key: 'voices', name: 'Voices', radius: 0.4, star: 0.5, color: 0xffe9b8, pos: [-10.5, -5.6, 2.5] }, baseY: -4.5, phase: 0 });
   MISSIONS.voices = { label: 'VOICES', title: 'Voices · What colleagues say', planetName: 'Voices', hover: '<b>Testimonials</b><br>What supervisors and collaborators say.', slides: VOICES.map(v => ({ h: '“' + v.q.slice(0, 60) + (v.q.length > 60 ? '…' : '') + '”', meta: v.role.toUpperCase(), body: `<p>“${v.q}”</p><p><b>— ${v.who}</b> · ${v.role}</p>`, tags: ['Reference'] })) };
   buildInterstellar();
   raycaster = new THREE.Raycaster();
@@ -1901,6 +1901,11 @@ function onClick(e) {
   const hits = raycaster.intersectObjects(meshes, false);
   if (hits.length) {
     const obj = planetMeshes.find(o => o.mesh === hits[0].object);
+    if (obj.p.key === 'voices') {
+      // testimonials mini-star: open directly
+      openVoicesWizard();
+      return;
+    }
     if (focus === obj) {
       // docked at this star: re-open its dossier
       openWizard(obj.p.key);
