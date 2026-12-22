@@ -571,8 +571,10 @@ function buildScene() {
   pointer = new THREE.Vector2(-10, -10);
   // traveller ship starts near Regulus
   ship = buildShip();
-  ship.position.set(2.2, -1.8, 2.2);
-  ship.lookAt(0, 0, 0);
+  const homeObj = planetMeshes.find(o => o.p.key === 'about');
+  const homePos = new THREE.Vector3(...homeObj.p.pos);
+  ship.position.copy(homePos).add(new THREE.Vector3(0, homeObj.p.radius + 0.9, 0.4));
+  shipStar = homeObj; // parked on Regulus from the start
   scene.add(ship);
   shipMarker = new THREE.Mesh(
     new THREE.RingGeometry(0.9, 1.05, 40),
@@ -732,7 +734,7 @@ function easeInOut(t) { return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2
 
 
 /* ---------------- Traveller ship (detailed mini ship) ---------------- */
-let ship = null, shipTrail = null, travel = null, shipMarker = null, shipTag = null, shipBeam = null, shipStar = null;
+let ship = null, shipTrail = null, travel = null, shipMarker = null, shipTag = null, shipBeam = null, shipStar = null, patrol = null, focusFly = false;
 
 function buildShip() {
   const g = new THREE.Group();
@@ -797,7 +799,7 @@ function buildShip() {
   scene.add(trailGroup);
   g.userData.trailGroup = trailGroup;
 
-  g.scale.setScalar(1.6);
+  g.scale.setScalar(0.85);
   return g;
 }
 
@@ -970,7 +972,54 @@ function animate() {
       travel = null;
       shipArrive(arrived);
     }
-  } else if (ship) {
+  } else if (ship && !travel && !focusFly) {
+    // PLAYFUL PATROL: while docked and the dossier is open, the rocket does
+    // a small patrol loop around its star every ~14s
+    if (shipStar && !patrol) {
+      patrol = { t: 0, next: 6 + Math.random() * 6 };
+    }
+    if (patrol && !focus) {
+      patrol.next -= dt;
+      if (patrol.next <= 0 && patrol.t === 0) {
+        patrol.t = 0.0001;
+        patrol.dur = 5.5;
+        const c = shipStar.group.position;
+        patrol.center = c.clone();
+        patrol.r = shipStar.p.radius * 2.2 + 1.2;
+        const startAngle = Math.random() * Math.PI * 2;
+        patrol.a0 = startAngle;
+      }
+      if (patrol.t > 0) {
+        patrol.t += dt / patrol.dur;
+        const k = Math.min(1, patrol.t);
+        const ang = patrol.a0 + k * Math.PI * 1.75;
+        const yWave = Math.sin(k * Math.PI * 2) * 0.5;
+        const target = new THREE.Vector3(
+          patrol.center.x + Math.cos(ang) * patrol.r,
+          patrol.center.y + yWave + 0.6,
+          patrol.center.z + Math.sin(ang) * patrol.r
+        );
+        const prev = ship.position.clone();
+        ship.position.lerp(target, 0.06);
+        const dirp = ship.position.clone().sub(prev);
+        if (dirp.lengthSq() > 1e-6) {
+          const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), dirp.normalize());
+          ship.quaternion.slerp(q, 0.12);
+        }
+        if (patrol.t >= 1) {
+          patrol.t = 0;
+          patrol.next = 9 + Math.random() * 8;
+          // land again after the loop
+          const landPos = patrol.center.clone().add(new THREE.Vector3(0.5, shipStar.p.radius * 1.35 + 0.7, 0.5));
+          ship.position.copy(landPos);
+          ship.rotation.set(0, 0, 0);
+          ship.lookAt(landPos.clone().add(new THREE.Vector3(0, 1, 0)));
+        }
+        if (ship.userData.flames) {
+          ship.userData.flames.forEach((f, i) => f.scale.set(1, 0.8 + Math.sin(t * 20 + i) * 0.2, 1));
+        }
+      }
+    }
     // traveller visibility: marker ring, YOU tag, beam to current star, idle flames
     if (shipMarker) {
       shipMarker.position.set(ship.position.x, ship.position.y - 0.9 + Math.sin(t * 2) * 0.08, ship.position.z);
@@ -998,6 +1047,7 @@ function animate() {
     }
   }
 
+  if (fly && fly.obj) focusFly = true; else if (!fly) focusFly = false;
   if (fly) {
     fly.t += dt / fly.dur;
     const k = easeInOut(Math.min(1, fly.t));
@@ -1080,8 +1130,6 @@ function startScene() {
       if (renderer.getContext().isContextLost()) throw new Error('WebGL context lost');
     } catch (err) {
       console.error('galaxy build error', err);
-      modeText.textContent = 'ERR: ' + (err.message || err).toString().slice(0, 60);
-      document.title = 'ERR: ' + (err.message || err).toString().slice(0, 90);
       sceneStarted = false;
       swapCanvas();
       startFallbackScene(err.message);
