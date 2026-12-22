@@ -277,6 +277,17 @@ const PLANETS = [
   { key: 'contact',    name: 'Algenubi · ε', color: 0xc2e8ff, radius: 0.30, pos: [-5.7, 2.1, -0.5], star: 0.6 },
 ];
 
+/* which station rises from each Leo star */
+const STATION_TYPE = {
+  about: 'home',
+  experience: 'station',
+  projects: 'observatory',
+  research: 'spire',
+  education: 'campus',
+  skills: 'ringstation',
+  contact: 'beacon',
+};
+
 /* constellation lines (Sickle + body triangle) */
 const LEO_LINES = [
   ['about', 'projects'],       // Regulus → Algieba
@@ -486,7 +497,7 @@ function buildScene() {
     const group = new THREE.Group();
     // glowing star core
     const core = new THREE.Mesh(
-      new THREE.SphereGeometry(p.radius * 2.6, QUALITY.seg, QUALITY.seg),
+      new THREE.SphereGeometry(p.radius * 1.6, QUALITY.seg, QUALITY.seg),
       new THREE.MeshBasicMaterial({ color: 0xffffff })
     );
     group.add(core);
@@ -496,7 +507,7 @@ function buildScene() {
       blending: THREE.AdditiveBlending, depthWrite: false,
       opacity: 0.55 + p.star * 0.35,
     }));
-    halo.scale.setScalar(7 + p.star * 8);
+    halo.scale.setScalar(3.8 + p.star * 3.4);
     halo.userData.baseOp = 0.6 + p.star * 0.35;
     group.add(halo);
     // twinkle cross (diffraction spikes) for the brightest stars
@@ -505,14 +516,14 @@ function buildScene() {
         map: makeGlowTexture(), color: 0xffffff, transparent: true,
         blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.5,
       }));
-      spike.scale.set(16 + p.star * 10, 0.5, 1);
+      spike.scale.set(7 + p.star * 5, 0.28, 1);
       group.add(spike);
     }
     // pick raycast target = core (mesh)
     const mesh = core;
     const wire = halo; // reuse halo as hover-pulse object
 
-    const station = buildStation(p.station || p.key, p.color, Math.max(0.55, p.radius * 1.5));
+    const station = buildStation(STATION_TYPE[p.key], p.color, Math.max(0.85, p.radius * 2.6));
     station.scale.set(1, 0.02, 1);
     station.visible = false;
     group.add(station);
@@ -694,7 +705,8 @@ function focusPlanet(obj) {
   stationPop = 0;
   obj.station.visible = true;
   obj.wire.userData.wasOp = obj.wire.material.opacity;
-  obj.wire.material.opacity = 0.25;
+  obj.wire.material.opacity = 0.15;
+  obj.mesh.material.opacity = 0.25; obj.mesh.material.transparent = true;
   spawnHudPanels(obj.p.key);
   // DOM chrome
   focusControls.hidden = false;
@@ -750,7 +762,7 @@ function animate() {
   if (!reducedMotion) {
     planetMeshes.forEach(o => {
       o.mesh.rotation.y = t * 0.22 + o.phase;
-      o.wire.scale.setScalar((7 + o.p.star * 8) * (1 + Math.sin(t * 1.6 + o.phase * 3) * 0.08));
+      o.wire.scale.setScalar((3.8 + o.p.star * 3.4) * (1 + Math.sin(t * 1.6 + o.phase * 3) * 0.08));
       if (o !== focus) o.group.position.y = o.baseY + Math.sin(t * 0.7 + o.phase) * 0.22;
     });
     if (starField) starField.rotation.y = t * 0.008;
@@ -902,14 +914,28 @@ function openWizard(key) {
   goToSlide(0);
 }
 
+function layoutSlides() {
+  const track = document.getElementById('wizard-track');
+  if (!track) return;
+  const w = wizardStage.clientWidth;
+  [...track.children].forEach((el, i) => {
+    el.style.left = `${i * w}px`;
+    el.style.width = `${w}px`;
+    el.style.transform = 'none';
+  });
+}
+
 function goToSlide(i) {
   current = Math.max(0, Math.min(slides.length - 1, i));
   const track = document.getElementById('wizard-track');
   const w = wizardStage.clientWidth;
-  track.style.transform = `translateX(${-current * w}px) rotateY(${-current * 4}deg)`;
+  layoutSlides();
+  track.style.transform = `translateX(${-current * w}px)`;
   [...track.children].forEach((el, j) => {
     el.setAttribute('aria-hidden', j !== current);
-    el.style.opacity = j === current ? '1' : '0.25';
+    el.style.opacity = j === current ? '1' : '0.3';
+    el.style.zIndex = j === current ? '2' : '1';
+    el.style.visibility = Math.abs(j - current) <= 1 ? 'visible' : 'hidden';
   });
   [...wizardDots.children].forEach((b, j) => b.classList.toggle('active', j === current));
   wizardCounter.textContent = `${String(current + 1).padStart(2, '0')} / ${String(slides.length).padStart(2, '0')}`;
