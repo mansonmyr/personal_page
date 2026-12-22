@@ -135,6 +135,39 @@ a:hover { text-shadow: 0 0 10px rgba(110, 231, 255, .6); }
 /* Hide old pixel-art companion sprite (clashes with hologram theme) */
 .scroll-companion, .companion-toggle, .companion-status, .companion-trail { display: none !important; }
 
+/* ---------- 3D project scene ---------- */
+#project-scene {
+  position: relative;
+  margin: 26px auto 8px;
+  width: min(1080px, 94vw);
+  border: 1px solid rgba(110, 231, 255, .3);
+  border-radius: 16px;
+  background: linear-gradient(180deg, rgba(10, 12, 30, .6), rgba(5, 5, 16, .85));
+  box-shadow: 0 0 44px rgba(124, 92, 255, .18), inset 0 0 30px rgba(110, 231, 255, .03);
+  overflow: hidden;
+}
+#project-scene canvas { display: block; width: 100%; cursor: grab; }
+.ps-rail {
+  position: absolute; bottom: 14px; left: 50%; transform: translateX(-50%);
+  display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: center;
+  background: rgba(5, 5, 16, .75); backdrop-filter: blur(8px);
+  border: 1px solid rgba(110, 231, 255, .3); border-radius: 999px;
+  padding: 8px 16px; max-width: 92%;
+}
+.ps-label { font-family: var(--font-mono); font-size: 9px; letter-spacing: 2px; color: var(--magenta); margin-right: 6px; }
+.ps-rail .holo-btn { font-family: var(--font-mono); font-size: 10.5px; letter-spacing: 1px; color: var(--holo); background: rgba(110, 231, 255, .07); border: 1px solid rgba(110, 231, 255, .35); border-radius: 999px; padding: 6px 12px; cursor: pointer; transition: all .2s; }
+.ps-rail .holo-btn:hover { background: rgba(110, 231, 255, .18); box-shadow: 0 0 14px rgba(110, 231, 255, .35); }
+
+/* holo-btn base for pages (in case galaxy.css absent) */
+.holo-btn { display: inline-flex; align-items: center; gap: 6px; }
+
+@media (max-width: 760px) {
+  #project-scene { margin: 18px auto 6px; }
+  .ps-rail { padding: 6px 10px; gap: 6px; }
+  .ps-rail .holo-btn { padding: 5px 9px; font-size: 9px; }
+  .ps-label { display: none; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; animation: none !important; }
 }

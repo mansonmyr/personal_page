@@ -3,16 +3,40 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Ooi Kai Hong — an interactive intergalactic CV. Explore my career as a personal galaxy: biomedical research, advanced microscopy, clinical research ethics and applied AI.">
+  <meta name="description" content="Ooi Kai Hong — an interactive intergalactic 3D CV. Explore my career as a personal galaxy: biomedical research, advanced microscopy, clinical research ethics and applied AI.">
   <meta name="theme-color" content="#050510">
   <title>Ooi Kai Hong — Intergalactic CV</title>
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Exo+2:ital,wght@0,300;0,400;0,600;0,700;1,300&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="galaxy.css?v=3">
+  <link rel="stylesheet" href="galaxy.css?v=5">
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+    }
+  }
+  </script>
 </head>
 <body>
+  <!-- INTRO: brief boot screen, then the galaxy takes over -->
+  <div class="intro-overlay" id="intro-overlay">
+    <div class="intro-box">
+      <div class="intro-kicker">TRANSMISSION INCOMING</div>
+      <h1 class="intro-title">OOI KAI HONG<br><span>STELLAR DOSSIER</span></h1>
+      <div class="intro-sub">Biomedical research · Quantitative imaging · Applied AI</div>
+      <div class="intro-actions">
+        <a class="holo-btn primary" href="assets/documents/CV_KaiHongOoi.pdf" download="CV_KaiHongOoi.pdf">⤓ DOWNLOAD CV (PDF)</a>
+        <a class="holo-btn ghost" href="https://www.linkedin.com/in/mk-990801" target="_blank" rel="noreferrer">LINKEDIN ↗</a>
+        <a class="holo-btn ghost" href="https://github.com/mansonmyr" target="_blank" rel="noreferrer">GITHUB ↗</a>
+      </div>
+      <button class="holo-btn" type="button" id="intro-enter">◎ LAUNCH THE GALAXY</button>
+      <div class="intro-note" id="intro-note">DRAG TO ORBIT · DRAG A PLANET TO RELOCATE IT · HOVER FOR INTEL · CLICK A PLANET — ITS STATION POPS UP</div>
+    </div>
+  </div>
+
   <canvas id="galaxy-canvas" aria-hidden="true"></canvas>
   <div id="nebula-glow" aria-hidden="true"></div>
   <div id="vignette" aria-hidden="true"></div>
@@ -29,341 +53,82 @@
   </header>
 
   <main id="top">
-    <!-- HERO -->
-    <section class="hero" id="hero">
-      <div class="hero-inner">
-        <div class="hero-eyebrow"><span class="status-dot" aria-hidden="true"></span> CURRENT MISSION: MASTER OF ARTIFICIAL INTELLIGENCE @ MONASH</div>
-        <h1 class="hero-title">
-          <span class="line">BIOMEDICAL RESEARCH.</span>
-          <span class="line accent">QUANTITATIVE IMAGING.</span>
-          <span class="line accent2">APPLIED AI.</span>
-        </h1>
-        <p class="hero-lede">An interdisciplinary explorer charting the space between the microscope and the machine — from microtubules and super-resolution imaging to scientific software and artificial intelligence.</p>
-        <div class="hero-actions">
-          <a class="holo-btn primary" href="assets/documents/CV_KaiHongOoi.pdf" download="CV_KaiHongOoi.pdf">⤓ DOWNLOAD CV (PDF)</a>
-          <button class="holo-btn" type="button" id="enter-galaxy">◎ ENTER THE GALAXY</button>
-          <a class="holo-btn ghost" href="https://www.linkedin.com/in/mk-990801" target="_blank" rel="noreferrer">LINKEDIN ↗</a>
+    <!-- GALAXY SCENE (the site itself) -->
+    <div class="galaxy-stage" id="galaxy-stage" hidden>
+      <div class="stage-header">
+        <button class="holo-btn small" type="button" id="exit-galaxy">✕ OVERVIEW</button>
+        <div class="stage-title">PERSONAL GALAXY · DRAG TO ORBIT · DRAG A PLANET TO MOVE IT</div>
+        <button class="holo-btn small" type="button" id="reset-view">⟲ RESET VIEW</button>
+      </div>
+      <div class="stage-hint" id="stage-hint">HOVER FOR INTEL · CLICK A PLANET — ITS STATION WILL POP UP · DRAG A PLANET TO RELOCATE IT</div>
+
+      <!-- FOCUS MODE: in-scene station dashboard controls -->
+      <div class="focus-controls" id="focus-controls" hidden>
+        <div class="focus-info">
+          <span class="focus-kicker" id="focus-sub">—</span>
+          <strong class="focus-name" id="focus-title">—</strong>
         </div>
-        <div class="hero-proof">
-          <div><strong>2+ YRS</strong><span>HKUST(GZ) RESEARCH</span></div>
-          <div><strong>5</strong><span>SOFTWARE / AI PROJECTS</span></div>
-          <div><strong>10</strong><span>PUBLICATIONS</span></div>
-          <div><strong>5</strong><span>Languages</span></div>
+        <div class="focus-actions">
+          <button class="holo-btn small" type="button" id="focus-prev">◂ PANEL</button>
+          <button class="holo-btn small primary" type="button" id="focus-dossier">OPEN FULL DOSSIER ▸</button>
+          <button class="holo-btn small" type="button" id="focus-next">PANEL ▸</button>
+          <button class="holo-btn small" type="button" id="focus-back">⟵ BACK TO ORBIT</button>
         </div>
       </div>
-      <div class="hero-hint" aria-hidden="true">▼ SCROLL OR ENTER THE GALAXY</div>
-    </section>
-  </main>
 
-  <!-- GALAXY SCENE OVERLAY -->
-  <div class="galaxy-stage" id="galaxy-stage" hidden>
-    <div class="stage-header">
-      <button class="holo-btn small" type="button" id="exit-galaxy">✕ EXIT GALAXY</button>
-      <div class="stage-title">PERSONAL GALAXY · SELECT A PLANET</div>
-      <button class="holo-btn small" type="button" id="reset-view">⟲ RESET VIEW</button>
-    </div>
-    <div class="stage-hint" id="stage-hint">DRAG TO ORBIT · SCROLL TO ZOOM · HOVER FOR INTEL · CLICK A PLANET — ITS STATION WILL POP UP</div>
-
-    <!-- FOCUS MODE: in-scene station dashboard controls -->
-    <div class="focus-controls" id="focus-controls" hidden>
-      <div class="focus-info">
-        <span class="focus-kicker" id="focus-sub">—</span>
-        <strong class="focus-name" id="focus-title">—</strong>
+      <!-- HOLOGRAM TOOLTIP -->
+      <div class="holo-tooltip" id="holo-tooltip" hidden>
+        <div class="tooltip-corner tl"></div><div class="tooltip-corner tr"></div>
+        <div class="tooltip-corner bl"></div><div class="tooltip-corner br"></div>
+        <div class="tooltip-tag" id="tooltip-tag">INTEL</div>
+        <div class="tooltip-body" id="tooltip-body"></div>
+        <div class="tooltip-cta" id="tooltip-cta">CLICK TO OPEN ▸</div>
       </div>
-      <div class="focus-actions">
-        <button class="holo-btn small" type="button" id="focus-prev">◂ PANEL</button>
-        <button class="holo-btn small primary" type="button" id="focus-dossier">OPEN FULL DOSSIER ▸</button>
-        <button class="holo-btn small" type="button" id="focus-next">PANEL ▸</button>
-        <button class="holo-btn small" type="button" id="focus-back">⟵ BACK TO ORBIT</button>
-      </div>
-    </div>
 
-    <!-- HOLOGRAM TOOLTIP -->
-    <div class="holo-tooltip" id="holo-tooltip" hidden>
-      <div class="tooltip-corner tl"></div><div class="tooltip-corner tr"></div>
-      <div class="tooltip-corner bl"></div><div class="tooltip-corner br"></div>
-      <div class="tooltip-tag" id="tooltip-tag">INTEL</div>
-      <div class="tooltip-body" id="tooltip-body"></div>
-      <div class="tooltip-cta" id="tooltip-cta">CLICK TO OPEN ▸</div>
-    </div>
-
-    <!-- MISSION LOG WIZARD (multi-slide flipper) -->
-    <div class="wizard" id="wizard" hidden>
-      <div class="wizard-backdrop" id="wizard-backdrop"></div>
-      <div class="wizard-panel" role="dialog" aria-modal="true" aria-labelledby="wizard-title">
-        <div class="wizard-chrome">
-          <div class="wizard-title-row">
-            <span class="wizard-kicker" id="wizard-kicker">MISSION LOG</span>
-            <h2 class="wizard-title" id="wizard-title">—</h2>
+      <!-- MISSION LOG WIZARD (multi-slide flipper) -->
+      <div class="wizard" id="wizard" hidden>
+        <div class="wizard-backdrop" id="wizard-backdrop"></div>
+        <div class="wizard-panel" role="dialog" aria-modal="true" aria-labelledby="wizard-title">
+          <div class="wizard-chrome">
+            <div class="wizard-title-row">
+              <span class="wizard-kicker" id="wizard-kicker">MISSION LOG</span>
+              <h2 class="wizard-title" id="wizard-title">—</h2>
+            </div>
+            <button class="holo-btn small close-wizard" type="button" id="wizard-close" aria-label="Close mission log">✕</button>
           </div>
-          <button class="holo-btn small close-wizard" type="button" id="wizard-close" aria-label="Close mission log">✕</button>
-        </div>
-        <div class="wizard-stage" id="wizard-stage">
-          <!-- slides injected by galaxy.js -->
-        </div>
-        <div class="wizard-footer">
-          <button class="holo-btn small" type="button" id="wizard-prev">◂ PREV</button>
-          <div class="wizard-dots" id="wizard-dots" role="tablist" aria-label="Slides"></div>
-          <button class="holo-btn small" type="button" id="wizard-next">NEXT ▸</button>
-        </div>
-        <div class="wizard-counter" id="wizard-counter">01 / 01</div>
-      </div>
-    </div>
-
-    <!-- MOBILE SECTION LIST fallback/shortcut -->
-    <div class="constellation-nav" id="constellation-nav">
-      <span class="cn-label">QUICK JUMP</span>
-      <div class="cn-grid" id="cn-grid"></div>
-    </div>
-  </div>
-
-  <!-- Static deep sections (scroll below hero for full CV without entering scene) -->
-  <div class="deep-space" id="deep-space">
-    <section class="ds-section" id="ds-profile">
-      <div class="ds-kicker">01 / CHARACTER PROFILE</div>
-      <h2>One career, several useful angles.</h2>
-      <div class="ds-grid">
-        <div class="ds-card">
-          <p>My education began in medical biotechnology, moved into health research ethics and biomedical research, and became increasingly quantitative through microscopy and image analysis.</p>
-          <p>At HKUST(GZ) I worked on protein localization, kinase signalling and microtubule nucleation using confocal and super-resolution microscopy. Alongside that research I turned recurring analysis problems into scientific software and automation.</p>
-          <p>Currently pursuing a Master of Artificial Intelligence at Monash University and participating in GCI World 2026 at the Matsuo-Iwasawa Laboratory (University of Tokyo), with a long-term interest in AI-enabled scientific workflows.</p>
-        </div>
-        <div class="ds-card">
-          <div class="fact-row">
-            <a class="fact-chip" href="https://www.linkedin.com/in/mk-990801" target="_blank" rel="noreferrer"><span>LINKEDIN</span><strong>Full profile ↗</strong></a>
-            <a class="fact-chip" href="https://github.com/mansonmyr" target="_blank" rel="noreferrer"><span>GITHUB</span><strong>Project portfolio ↗</strong></a>
-            <a class="fact-chip" href="assets/documents/CV_KaiHongOoi.pdf" download="CV_KaiHongOoi.pdf"><span>DOSSIER</span><strong>CV (PDF) ⤓</strong></a>
+          <div class="wizard-stage" id="wizard-stage">
+            <!-- slides injected by galaxy.js -->
           </div>
-          <div class="ds-note">Languages: English (IELTS 7.0) · Mandarin · Malay · Cantonese · Korean (Beginner) · Based in Malaysia</div>
+          <div class="wizard-footer">
+            <button class="holo-btn small" type="button" id="wizard-prev">◂ PREV</button>
+            <div class="wizard-dots" id="wizard-dots" role="tablist" aria-label="Slides"></div>
+            <button class="holo-btn small" type="button" id="wizard-next">NEXT ▸</button>
+          </div>
+          <div class="wizard-counter" id="wizard-counter">01 / 01</div>
         </div>
       </div>
-    </section>
 
-    <section class="ds-section" id="ds-experience">
-      <div class="ds-kicker">02 / MISSION LOG — PROFESSIONAL EXPERIENCE</div>
-      <h2>The journey so far.</h2>
-      <div class="timeline">
-        <article class="tl-card">
-          <div class="tl-date">02/2026 — 04/2026 · KUALA LUMPUR</div>
-          <div class="tl-label">HEALTH RESEARCH</div>
-          <h3>Research Admin</h3>
-          <strong>Faculty of Medicine, University of Malaya</strong>
-          <p>Synthesized literature to identify and validate research instruments for a qualitative telenursing implementation study; co-authored a published scoping review on tele-nursing in postnatal and maternal-child healthcare (BMJ Innovations).</p>
-        </article>
-        <article class="tl-card primary">
-          <div class="tl-date">09/2023 — 11/2025 · GUANGZHOU, CHINA</div>
-          <div class="tl-label">BIOMEDICAL RESEARCH</div>
-          <h3>Research Assistant</h3>
-          <strong>HKUST (Guangzhou Campus)</strong>
-          <p>Investigated PI3K/PIKK-related regulation of centrosomal and acentrosomal microtubule nucleation; confocal and super-resolution microscopy (RICTOR/mTORC2 perturbation studies); immunostaining, cell culture, Western blot, Co-IP, cloning, PCR; developed quantitative Fiji/ImageJ workflows and explored object-detection for cytosolic microtubules.</p>
-          <div class="tl-tags"><span>Cell biology</span><span>Microscopy</span><span>Bioimage analysis</span><span>ML prototype</span></div>
-        </article>
-        <article class="tl-card">
-          <div class="tl-date">12/2024 · GUANGZHOU</div>
-          <div class="tl-label">CONFERENCE SERVICE</div>
-          <h3>Conference Support Volunteer</h3>
-          <strong>Int'l Conference on Cell Organization & Genome Integrity 2024, HKUST(GZ)</strong>
-          <p>Registration, session logistics, attendee support; bilingual Chinese–English assistance to international delegates.</p>
-        </article>
-        <article class="tl-card">
-          <div class="tl-date">07/2023 — 08/2023 · BELFAST (REMOTE)</div>
-          <div class="tl-label">RESEARCH PROGRAMME</div>
-          <h3>iENGAGE Summer Student</h3>
-          <strong>Wellcome-Wolfson Institute, Queen's University Belfast</strong>
-          <p>Desk-based B-cell immune response research; training in data analysis, scientific writing, project design and experimental techniques.</p>
-        </article>
-        <article class="tl-card">
-          <div class="tl-date">05/2023 — 07/2023 · KUALA LUMPUR</div>
-          <div class="tl-label">HEALTH ECONOMICS</div>
-          <h3>Research Assistant</h3>
-          <strong>Faculty of Business & Economics, University of Malaya</strong>
-          <p>Literature collection, survey finalization, participant recruitment and interviews for research on financial initiatives supporting quality caregiving for older adults; outputs in WoS-ESCI and Scopus-indexed journals.</p>
-        </article>
-        <article class="tl-card">
-          <div class="tl-date">12/2022 — 02/2023 · KUALA LUMPUR</div>
-          <div class="tl-label">MEDICAL RESEARCH</div>
-          <h3>Research Assistant</h3>
-          <strong>Faculty of Medicine, University of Malaya</strong>
-          <p>Co-authored a systematic review on knee osteoarthritis interventions.</p>
-        </article>
-        <article class="tl-card">
-          <div class="tl-date">04/2021 — 10/2021 · KUALA LUMPUR</div>
-          <div class="tl-label">CLINICAL OPERATIONS</div>
-          <h3>TMF Document Specialist 1</h3>
-          <strong>Syneos Health Inc.</strong>
-          <p>Secondary QC of Trial Master File documents in Veeva Vault eTMF; daily KPIs; low/zero weekly error rates; Accountability Organization Badge.</p>
-          <div class="tl-tags"><span>TMF</span><span>eTMF</span><span>Veeva Vault</span><span>QC</span></div>
-        </article>
-        <article class="tl-card">
-          <div class="tl-date">12/2020 — 02/2021 · KUALA LUMPUR</div>
-          <div class="tl-label">GENETICS</div>
-          <h3>Genetic Product Specialist Intern</h3>
-          <strong>Absolute Genetic Technologies</strong>
-          <p>Interpreted genetic reports in English and Chinese; survey data analysis; scientific content and marketing materials; biological sample collection.</p>
-        </article>
-      </div>
-    </section>
-
-    <section class="ds-section" id="ds-projects">
-      <div class="ds-kicker">03 / PROJECT NEBULA — SOFTWARE & AI</div>
-      <h2>Open the project inventory.</h2>
-      <div class="proj-grid">
-        <a class="proj-card featured" href="projects/organellescope.html">
-          <div class="proj-top"><span class="tag tag-green">01 · SCIENTIFIC SOFTWARE</span><span class="year">2026</span></div>
-          <h3>OrganelleScope</h3>
-          <p>A local desktop microscopy workbench combining PCE and QILP: calibrated image inspection, ROI & 3D analysis, fluorescence colocalization, line profiling and traceable exports, with an optional local AI assistant.</p>
-          <div class="chips"><span>Calibrated imaging</span><span>ROI & 3D analysis</span><span>Local AI assistant</span></div>
-          <div class="proj-foot"><span>Explore OrganelleScope</span><span>Project page ↗</span></div>
-        </a>
-        <a class="proj-card" href="projects/minuora.html">
-          <div class="proj-top"><span class="tag tag-purple">02 · AI-ASSISTED LEARNING APP</span><span class="year">2026</span></div>
-          <h3>MINUORA</h3>
-          <p>AI-assisted learning & study-planning workspace (Jom Bina Hackathon, deployed): course intake from e-learning platforms, PDFs and GitHub repos; OCR via Tesseract.js; deterministic scheduling; Focus Mode; calendar export.</p>
-          <div class="chips"><span>Course intake</span><span>Study planner</span><span>Focus Mode</span></div>
-          <div class="proj-foot"><span>Explore MINUORA</span><span>Project page ↗</span></div>
-        </a>
-        <a class="proj-card" href="projects/wonda-won.html">
-          <div class="proj-top"><span class="tag tag-blue">03 · AI-ASSISTED APPLICATION</span><span class="year">2026</span></div>
-          <h3>Won(da) Won</h3>
-          <p>MYR/KRW travel decision-support app (Devpost Build with AI Hackathon, deployed): exchange-rate visualization, exchange-target simulations, regional news and collaborative Signal Rooms.</p>
-          <div class="chips"><span>Currency analytics</span><span>Signal Rooms</span><span>Deployed</span></div>
-          <div class="proj-foot"><span>Explore Won(da) Won</span><span>Project page ↗</span></div>
-        </a>
-        <a class="proj-card" href="projects/automated-cytosolic-microtubule.html">
-          <div class="proj-top"><span class="tag tag-purple">04 · COMPUTER VISION</span><span class="year">2026</span></div>
-          <h3>Automated Cytosolic Microtubule Detection</h3>
-          <p>YOLOv10 object-detection prototype for cytosolic microtubules in fluorescence microscopy; LabelMe annotations, YOLO training/export and Gradio-based inference.</p>
-          <div class="chips"><span>YOLOv10</span><span>LabelMe</span><span>Gradio</span></div>
-          <div class="proj-foot"><span>Read project page</span><span>GitHub ↗</span></div>
-        </a>
-        <a class="proj-card" href="projects/fiji-microtubule-quantification.html">
-          <div class="proj-top"><span class="tag tag-blue">05 · AUTOMATION</span><span class="year">2026</span></div>
-          <h3>Semi-automated Microtubule Quantification</h3>
-          <p>Fiji/ImageJ macro workflows for intensity quantification from fluorescence Z-stacks: sum projection, filtering, Find Maxima, ROI generation, background correction; centrosomal and spindle-pole readouts.</p>
-          <div class="chips"><span>Sum projection</span><span>Find Maxima</span><span>ROI</span></div>
-          <div class="proj-foot"><span>Read project page</span><span>GitHub ↗</span></div>
-        </a>
-        <a class="proj-card" href="projects/probabilistic-colocalization.html">
-          <div class="proj-top"><span class="tag tag-green">06 · PREDECESSOR TOOL</span><span class="year">—</span></div>
-          <h3>Probabilistic Colocalization Estimator</h3>
-          <p>The earlier ROI-centric tool for multichannel immunofluorescence colocalization, correlation and regression-based profiling; now merged into OrganelleScope.</p>
-          <div class="chips"><span>Colocalization</span><span>Regression</span></div>
-          <div class="proj-foot"><span>Explore PCE</span><span>Project page ↗</span></div>
-        </a>
-        <a class="proj-card" href="projects/quick-if-line-profiler.html">
-          <div class="proj-top"><span class="tag tag-purple">07 · PREDECESSOR TOOL</span><span class="year">—</span></div>
-        <h3>Quick IF Line Profiler</h3>
-          <p>The earlier browser-based tool for calibrated multichannel line profiles, peak measurements, FWHM, AUC and result export; merged into OrganelleScope.</p>
-          <div class="chips"><span>Line profiles</span><span>FWHM / AUC</span></div>
-          <div class="proj-foot"><span>Explore QILP</span><span>Project page ↗</span></div>
-        </a>
-      </div>
-      <p class="ds-note">Development approach: domain expertise + scientific/product requirements + AI-assisted code generation + iterative functional review. Software implementation was substantially AI-assisted rather than independently programmed.</p>
-    </section>
-
-    <section class="ds-section" id="ds-research">
-      <div class="ds-kicker">04 / RESEARCH ARCHIVE — PUBLICATIONS</div>
-      <h2>Research that can be verified.</h2>
-      <div class="ds-grid">
-        <aside class="ds-side">
-          <div class="rail-card"><span>PUBLICATION RECORD</span><strong>9 journal articles + 1 book chapter</strong><p>Peer-reviewed research across biomedical, clinical and health-research topics.</p></div>
-          <div class="rail-card"><span>CONFERENCE</span><strong>SIDCER-FERCAP 2022, Daegu</strong><p>Oral presentation: ethical considerations in clinical trials in LMICs.</p></div>
-          <div class="rail-card"><span>THEMES</span><strong>Microscopy · Clinical research · Ethics · Health services</strong></div>
-        </aside>
-        <div class="pub-list">
-          <article class="pub compact"><span>UNDER REVIEW · 2026</span><h3>Knowledge, Attitude, Awareness, Barriers, and Willingness to Participate in Clinical Trials: A Quantitative Survey among Undergraduate Students in Malaysia</h3><p>Lim, W.S., Ooi, K.H., Ooi, P.B., & Phan, C.W. · Malaysian Journal of Medicine and Health Sciences</p></article>
-          <article class="pub"><span>BMJ INNOVATIONS · 2026</span><h3>Implementation, Benefits, and Barriers of Tele-nursing in Postnatal and Maternal-Child Health Care: A Scoping Review</h3><p>Ooi, K.H., Marina, J.R., Che, C.C., Nik Farid, N.D., & Abdullah, N.A.</p><a class="pub-link" href="https://doi.org/10.1136/bmjinnov-2026-001623" target="_blank" rel="noreferrer">Read paper ↗</a></article>
-          <article class="pub"><span>DISCOVER GLOBAL SOCIETY · 2026</span><h3>An umbrella review of ethical challenges in clinical trials conducted in low and middle income countries</h3><p>Ooi, K.H., Ooi, P.B., & Phan, C.W.</p><a class="pub-link" href="https://doi.org/10.1007/s44282-026-00580-7" target="_blank" rel="noreferrer">Read paper ↗</a></article>
-          <article class="pub"><span>THERAPEUTIC INNOVATION & REGULATORY SCIENCE · 2026</span><h3>Ethical Challenges and Considerations in Decentralized Clinical Trial (DCTs): Insights from a Scoping Review</h3><p>Han, L.J., Ooi, K.H., Krisna, V.B., & Phan, C.W.</p><a class="pub-link" href="https://doi.org/10.1007/s43441-026-00949-5" target="_blank" rel="noreferrer">Read paper ↗</a></article>
-          <article class="pub"><span>SPRINGER · 2026 · BOOK CHAPTER</span><h3>Beyond Lockdowns: Equity, Trust, and Social Justice in Malaysia’s Pandemic Strategy</h3><p>Lee, J.SY., Gokilavanan, V., Ooi, K.H., & Tan, M.K.M.</p><a class="pub-link" href="https://doi.org/10.1007/978-3-032-21218-4_6" target="_blank" rel="noreferrer">Read chapter ↗</a></article>
-          <details class="pub-more"><summary>Show earlier publications</summary>
-            <article class="pub compact"><span>DISCOVER GLOBAL SOCIETY · 2025</span><h3>Bibliometric analysis of the financial aspects of quality care for older people</h3><p><a href="https://doi.org/10.1007/s44282-025-00234-0" target="_blank" rel="noreferrer">doi: 10.1007/s44282-025-00234-0 ↗</a></p></article>
-            <article class="pub compact"><span>MALAYSIAN JOURNAL OF MUSIC · 2024</span><h3>Financial Challenges in Music and Dance-based Interventions for Older Adults: Systematic Review</h3><p><a href="https://doi.org/10.37134//mjm.vol13.1.3.2024" target="_blank" rel="noreferrer">doi: 10.37134//mjm.vol13.1.3.2024 ↗</a></p></article>
-            <article class="pub compact"><span>JOURNAL OF SCIENTOMETRIC RESEARCH · 2023</span><h3>Financial Aspects of Elderly Care that Enhances their Quality of Life: A Scientometric Review</h3><p><a href="https://doi.org/10.5530/jscires.12.3.067" target="_blank" rel="noreferrer">doi: 10.5530/jscires.12.3.067 ↗</a></p></article>
-            <article class="pub compact"><span>MEDS CLINICAL MEDICINE · 2023</span><h3>Unlocking the power of G-quadruplex for anti-HIV1 development</h3><p><a href="https://doi.org/10.23977/medsc.2023.040407" target="_blank" rel="noreferrer">doi: 10.23977/medsc.2023.040407 ↗</a></p></article>
-            <article class="pub compact"><span>JMIR FORMATIVE RESEARCH · 2022</span><h3>Ethical Issues in the Use of Smartphone Apps for HIV Prevention in Malaysia: Focus Group Study With Men Who Have Sex With Men</h3><p><a href="https://doi.org/10.2196/42939" target="_blank" rel="noreferrer">doi: 10.2196/42939 ↗</a></p></article>
-          </details>
-        </div>
-      </div>
-    </section>
-
-    <section class="ds-section" id="ds-education">
-      <div class="ds-kicker">05 / EDUCATION & TRAINING</div>
-      <h2>From biotechnology to AI.</h2>
-      <div class="edu-grid">
-        <article class="edu-card current"><span class="tag tag-purple">CURRENT</span><h3>Master of Artificial Intelligence</h3><p>Monash University · 08/2026–Present</p><strong>WAM 82 / GPA 3.5 (first year)</strong><small>Python programming · computer architecture & networks · mathematical foundations for AI/data science · IT research methods</small></article>
-        <article class="edu-card"><span class="tag tag-green">HEALTH RESEARCH</span><h3>Master of Health Research Ethics</h3><p>University of Malaya · 10/2021–09/2022</p><strong>CGPA 3.61 · NIH Fogarty full scholarship</strong><small>Collaborative programme with Johns Hopkins Berman Institute of Bioethics (Grant R25TW010891)</small></article>
-        <article class="edu-card"><span class="tag tag-orange">LIFE SCIENCE</span><h3>BSc (Hons) Medical Biotechnology</h3><p>Sunway University / Lancaster University · 03/2018–02/2021</p><strong>Second Class Honours (Division One) · CGPA 3.38</strong><small>Bioinformatics thesis: G-quadruplex structures in HIV-1 CRF01_AE across 1,335 strains</small></article>
-      </div>
-    </section>
-
-    <section class="ds-section" id="ds-learning">
-      <div class="ds-kicker">06 / LEARNING QUESTS & CERTIFICATIONS</div>
-      <h2>What I am learning now.</h2>
-      <div class="learn-grid">
-        <article class="learn-card featured-learning"><span class="state">ONGOING</span><h3>Master of Artificial Intelligence</h3><p>Monash University · 08/2026–Present</p></article>
-        <article class="learn-card"><span class="state">ONGOING</span><h3>GCI World 2026</h3><p>Matsuo-Iwasawa Laboratory · The University of Tokyo · 09/2026–12/2026</p></article>
-        <article class="learn-card"><span class="state">2026</span><h3>Applied AI Foundations</h3><p>OpenAI · 2026</p></article>
-        <article class="learn-card"><span class="state">2026</span><h3>Google AI Professional</h3><p>Google Career Certificate · 2026</p></article>
-        <article class="learn-card"><span class="state">2026</span><h3>Code in Place 2026</h3><p>Stanford University</p><a class="learn-link" href="https://codeinplace.stanford.edu/cip6/certificate/1r3auj" target="_blank" rel="noreferrer">Certificate ↗</a></article>
-        <article class="learn-card"><span class="state">2026</span><h3>Python for ML & Data Science Masterclass</h3><p>Udemy · issued June 2026</p><a class="learn-link" href="https://www.udemy.com/certificate/UC-db310a9c-894b-4d5f-813c-1e81deb2a524/" target="_blank" rel="noreferrer">Certificate ↗</a></article>
-        <article class="learn-card"><span class="state">2026</span><h3>100 Days of Code: The Complete Python Pro Bootcamp</h3><p>Udemy · issued May 2026</p><a class="learn-link" href="https://www.udemy.com/certificate/UC-db310a9c-894b-4d5f-813c-1e81deb2a524/" target="_blank" rel="noreferrer">Certificate ↗</a></article>
-        <article class="learn-card"><span class="state">2026</span><h3>Higher Education Course in Artificial Intelligence</h3><p>ENEB Business School · Feb 2026</p></article>
-        <article class="learn-card"><span class="state">2026</span><h3>M1 in SQL</h3><p>TalentLabs · Jan 2026</p><a class="learn-link" href="https://www.talentlabs.org/certificate/4_pXTTysTZOiuXL4d-5rlw" target="_blank" rel="noreferrer">Certificate ↗</a></article>
-        <article class="learn-card"><span class="state">DONE</span><h3>Python Basics for Data Science</h3><p>IBM · Jan 2026</p></article>
-        <article class="learn-card"><span class="state">2025</span><h3>TEFL Certificate</h3><p>Foreign Talent Research Centre, MOHRSS China · Nov 2025</p></article>
-        <article class="learn-card"><span class="state">2023</span><h3>Social & Behavioral RCR</h3><p>CITI Program · Aug 2023 – Aug 2028</p></article>
-        <article class="learn-card"><span class="state">2021</span><h3>Clinical Research Associate</h3><p>CCRPS · Feb 2021 – Feb 2031</p></article>
-      </div>
-      <div class="ds-note">International programmes: Kyunghee Virtual Winter School (12/2026–01/2027) · Hanyang International Summer School (06/2026–07/2026, beginner Korean).</div>
-    </section>
-
-    <section class="ds-section" id="ds-skills">
-      <div class="ds-kicker">07 / SKILL MATRIX</div>
-      <h2>Instruments I can operate.</h2>
-      <div class="skills-grid">
-        <article class="skill-card"><span class="skill-level established">ESTABLISHED</span><h3>Biomedical & Laboratory</h3><p>Cell culture · immunostaining · Western blot · crosslinking Co-IP · sucrose gradient centrifugation · molecular cloning · PCR · flow cytometry (BD FACSymphony A1, FlowJo, cell-cycle analysis)</p></article>
-        <article class="skill-card"><span class="skill-level established">ESTABLISHED</span><h3>Microscopy & Bioimage Analysis</h3><p>LSM980 Confocal & Airyscan (Zeiss) · Stellaris 8 (Leica) · Axio Observer 7 · STED (Abberior STEDyCON) · SIM (Zeiss Elyra 7) · STORM (Abbelight) · MINFLUX (Abberior) · Expansion Microscopy · Fiji/ImageJ · ZEN Blue</p></article>
-        <article class="skill-card"><span class="skill-level established">ESTABLISHED</span><h3>Clinical & Health Research</h3><p>Systematic/scoping reviews · qualitative research · research ethics · TMF/eTMF QC · Veeva Vault · GraphPad Prism · SPSS · Tableau · scientific writing & evidence synthesis</p></article>
-        <article class="skill-card"><span class="skill-level developing">DEVELOPING</span><h3>AI & Computing</h3><p>Python · SQL · object detection (YOLOv10) · dataset annotation · scientific software prototyping · GitHub · GO & KEGG analysis · NCBI BLASTn · QGRS Mapper · TCGA</p></article>
-      </div>
-    </section>
-
-    <section class="ds-section" id="ds-contact">
-      <div class="ds-kicker">08 / TRANSMISSION</div>
-      <div class="contact-card">
-        <span class="code-label">MESSAGE BOARD</span>
-        <h2>Interested in the work?</h2>
-        <p>Open to opportunities connecting biomedical research, quantitative imaging, AI, scientific software, clinical research, or applied technical problem-solving.</p>
-        <div class="hero-actions">
-          <a class="holo-btn primary" href="assets/documents/CV_KaiHongOoi.pdf" download="CV_KaiHongOoi.pdf">⤓ DOWNLOAD CV (PDF)</a>
-          <button class="holo-btn" type="button" id="email-reveal">✉ EMAIL ME</button>
-          <a class="holo-btn ghost" href="https://www.linkedin.com/in/mk-990801" target="_blank" rel="noreferrer">LINKEDIN ↗</a>
-          <a class="holo-btn ghost" href="https://github.com/mansonmyr" target="_blank" rel="noreferrer">GITHUB ↗</a>
+      <!-- QUICK JUMP -->
+      <div class="constellation-nav" id="constellation-nav">
+        <span class="cn-label">QUICK JUMP</span>
+        <div class="cn-grid" id="cn-grid"></div>
+        <div class="cn-dossier">
+          <a class="holo-btn small primary" href="assets/documents/CV_KaiHongOoi.pdf" download="CV_KaiHongOoi.pdf">⤓ CV (PDF)</a>
+          <a class="holo-btn small ghost" href="https://www.linkedin.com/in/mk-990801" target="_blank" rel="noreferrer">LINKEDIN ↗</a>
+          <a class="holo-btn small ghost" href="https://github.com/mansonmyr" target="_blank" rel="noreferrer">GITHUB ↗</a>
+          <button class="holo-btn small ghost" type="button" id="email-open-btn">✉ EMAIL</button>
         </div>
         <div class="email-panel" id="email-panel" hidden>
-          <label for="contact-email">Email address</label>
           <div class="email-copy-row"><input id="contact-email" type="text" value="mansonooi@yahoo.com" readonly spellcheck="false" autocomplete="off"><button type="button" class="holo-btn small" id="email-copy">COPY</button></div>
-          <p id="email-copy-status" role="status" aria-live="polite">Select the address to copy it, or use COPY.</p>
+          <p id="email-copy-status" role="status" aria-live="polite">mansonooi@yahoo.com</p>
         </div>
-        <div class="contact-meta"><span>MALAYSIA · EARTH, SOL SYSTEM</span><span>EN · 中文 · BM · 粤 · 한국어(BEGINNER)</span></div>
+        <div class="contact-meta-inline">
+          <span>MALAYSIA · EN · 中文 · BM · 粤 · 한국어(BEGINNER)</span>
+        </div>
       </div>
-      <footer class="footer"><span>© 2026 OOI KAI HONG · END OF TRANSMISSION</span><span>RESEARCH · BIOIMAGING · APPLIED AI</span></footer>
-    </section>
-  </div>
+    </div>
+  </main>
 
-  <script type="importmap">
-  {
-    "imports": {
-      "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
-      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
-    }
-  }
-  </script>
-  <script>
-    window.addEventListener('error', e => { document.title = 'ERR: ' + (e.message || 'load-error'); }, true);
-    window.addEventListener('unhandledrejection', e => { document.title = 'REJ: ' + (e.reason && e.reason.message || e.reason); });
-  </script>
-  <script src="galaxy.js?v=6" type="module"></script>
+  <script src="galaxy.js?v=8" type="module"></script>
 </body>
 </html>

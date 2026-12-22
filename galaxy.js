@@ -279,8 +279,8 @@ const PLANETS = [
 /* ---------------- DOM refs ---------------- */
 const canvas = document.getElementById('galaxy-canvas');
 const stage = document.getElementById('galaxy-stage');
-const enterBtn = document.getElementById('enter-galaxy');
-const exitBtn = document.getElementById('exit-galaxy');
+const introOverlay = document.getElementById('intro-overlay');
+const introEnter = document.getElementById('intro-enter');
 const resetBtn = document.getElementById('reset-view');
 const tooltip = document.getElementById('holo-tooltip');
 const tooltipTag = document.getElementById('tooltip-tag');
@@ -930,23 +930,84 @@ document.getElementById('focus-dossier').addEventListener('click', () => { if (f
 document.getElementById('focus-back').addEventListener('click', unfocus);
 
 /* ---------------- Wire up buttons ---------------- */
-enterBtn.addEventListener('click', startScene);
-exitBtn.addEventListener('click', stopScene);
+introEnter.addEventListener('click', () => dismissIntro());
 resetBtn.addEventListener('click', () => { unfocus(); if (camera) { camera.position.set(0, 5, 16); controls.target.set(0, 0, 0); controls.update(); } });
+
+function dismissIntro() {
+  if (introOverlay) introOverlay.classList.add('dismissed');
+  setTimeout(() => { if (introOverlay && introOverlay.parentNode) introOverlay.remove(); }, 700);
+}
+
+/* Auto-launch: the 3D scene IS the site; the intro overlay reveals it */
+startScene();
+
+/* ---------------- Planet dragging (sandbox) ---------------- */
+let dragObj = null, dragPlane = null, dragOffset = new THREE.Vector3(), downPos = null, downOnPlanet = null;
+
+function beginDrag(obj) {
+  dragObj = obj;
+  controls.enabled = false;
+  const camDir = new THREE.Vector3();
+  camera.getWorldDirection(camDir);
+  const normal = camDir.clone(); normal.y = 0;
+  if (normal.lengthSq() < 0.001) normal.set(0, 0, 1);
+  normal.normalize();
+  dragPlane = new THREE.Plane().setFromNormalAndCoplanarPoint(normal, obj.group.position);
+  const hit = new THREE.Vector3();
+  raycaster.setFromCamera(pointer, camera);
+  if (raycaster.ray.intersectPlane(dragPlane, hit)) dragOffset.copy(hit).sub(obj.group.position);
+  obj.wire.material.opacity = 0.5;
+  canvas.style.cursor = 'grabbing';
+  hideTooltip();
+}
+
+function moveDrag() {
+  if (!dragObj || !dragPlane) return;
+  const hit = new THREE.Vector3();
+  raycaster.setFromCamera(pointer, camera);
+  if (raycaster.ray.intersectPlane(dragPlane, hit)) {
+    const target = hit.sub(dragOffset);
+    if (target.length() < 16) {
+      dragObj.group.position.set(target.x, target.y, target.z);
+      dragObj.baseY = target.y;
+    }
+  }
+}
+
+function endDrag() {
+  if (!dragObj) return;
+  dragObj.wire.material.opacity = 0.12;
+  dragObj = null; dragPlane = null;
+  canvas.style.cursor = 'grab';
+}
 
 canvas.addEventListener('pointermove', e => {
   if (!sceneStarted || stage.hidden) return;
   updatePointer(e);
+  if (dragObj) { moveDrag(); return; }
   checkHover();
 });
-canvas.addEventListener('pointerdown', e => { downPos = { x: e.clientX, y: e.clientY }; });
+canvas.addEventListener('pointerdown', e => {
+  if (!sceneStarted || stage.hidden || focus) return;
+  downPos = { x: e.clientX, y: e.clientY };
+  updatePointer(e);
+  raycaster.setFromCamera(pointer, camera);
+  const hits = raycaster.intersectObjects(planetMeshes.map(o => o.mesh), false);
+  downOnPlanet = hits.length ? planetMeshes.find(o => o.mesh === hits[0].object) : null;
+  if (downOnPlanet) {
+    // delay drag engagement slightly so a quick click still opens the station
+    setTimeout(() => { if (downPos && downOnPlanet) beginDrag(downOnPlanet); }, 150);
+  }
+});
 canvas.addEventListener('pointerup', e => {
+  const wasDrag = !!dragObj;
+  endDrag();
   if (!downPos) return;
   const moved = Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y);
-  downPos = null;
-  if (moved < 8) onClick(e);
+  downPos = null; downOnPlanet = null;
+  if (moved < 8 && !wasDrag) onClick(e);
 });
-let downPos = null;
+canvas.addEventListener('pointerleave', () => { endDrag(); downPos = null; downOnPlanet = null; });
 
 /* hint fade after first interaction */
 let hinted = false;
@@ -1060,17 +1121,16 @@ function startFallbackScene(reason) {
     } };
 }
 
-/* ---------------- Email (deep-space section) ---------------- */
-const emailReveal = document.getElementById('email-reveal');
-const emailPanel = document.getElementById('email-panel');
+/* ---------------- Email panel (constellation nav) ---------------- */
+const emailOpenBtn = document.getElementById('email-open-btn');
+const emailPanel2 = document.getElementById('email-panel');
 const emailInput = document.getElementById('contact-email');
 const emailCopy = document.getElementById('email-copy');
 const emailStatus = document.getElementById('email-copy-status');
-emailReveal?.addEventListener('click', () => {
-  const expanded = emailReveal.getAttribute('aria-expanded') !== 'true';
-  emailReveal.setAttribute('aria-expanded', String(expanded));
-  emailPanel.hidden = !expanded;
-  if (expanded) { emailInput.focus({ preventScroll: true }); emailInput.select(); }
+emailOpenBtn?.addEventListener('click', () => {
+  const willOpen = emailPanel2.hidden;
+  emailPanel2.hidden = !willOpen;
+  if (willOpen) { emailInput?.focus({ preventScroll: true }); emailInput?.select(); }
 });
 emailInput?.addEventListener('click', () => emailInput.select());
 emailCopy?.addEventListener('click', async () => {
@@ -1078,38 +1138,7 @@ emailCopy?.addEventListener('click', async () => {
     await navigator.clipboard.writeText(emailInput.value);
     emailStatus.textContent = 'Email address copied!';
   } catch {
-    emailInput.focus({ preventScroll: true }); emailInput.select();
+    emailInput?.focus({ preventScroll: true }); emailInput?.select();
     emailStatus.textContent = 'The address is selected. Use your device\'s Copy command.';
   }
 });
-
-/* ---------------- Hero background preview ---------------- */
-(function heroStars() {
-  const ctx = canvas.getContext('2d');
-  let stars = [];
-  function init() {
-    canvas.width = innerWidth; canvas.height = innerHeight;
-    stars = Array.from({ length: Math.min(500, innerWidth / 2) }, () => ({
-      x: Math.random() * canvas.width, y: Math.random() * canvas.height,
-      r: Math.random() * 1.4 + 0.2, a: Math.random(),
-      dx: (Math.random() - 0.5) * 0.08, dy: (Math.random() - 0.5) * 0.08,
-      hue: Math.random() < 0.2 ? 'rgba(167,139,250,' : 'rgba(191,216,255,',
-    }));
-  }
-  let raf;
-  function draw() {
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    stars.forEach(s => {
-      s.a += (Math.random() - 0.5) * 0.03;
-      s.a = Math.max(0.15, Math.min(1, s.a));
-      s.x = (s.x + s.dx + canvas.width) % canvas.width;
-      s.y = (s.y + s.dy + canvas.height) % canvas.height;
-      ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, 7);
-      ctx.fillStyle = s.hue + s.a + ')'; ctx.fill();
-    });
-    raf = requestAnimationFrame(draw);
-  }
-  if (reducedMotion) { init(); draw(); cancelAnimationFrame(raf); }
-  else { init(); draw(); }
-  addEventListener('resize', () => { if (!sceneStarted) init(); });
-})();
