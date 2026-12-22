@@ -524,6 +524,24 @@ function buildScene() {
     station.visible = false;
     group.add(station);
 
+    // floating name tag
+    const tagC = document.createElement('canvas'); tagC.width = 512; tagC.height = 96;
+    const tc = tagC.getContext('2d');
+    tc.font = '700 40px "Space Mono", monospace';
+    tc.textAlign = 'center';
+    tc.fillStyle = 'rgba(22,26,52,0.6)';
+    const tw = tc.measureText(p.name).width + 44;
+    tc.fillRect(256 - tw / 2, 10, tw, 76);
+    tc.strokeStyle = 'rgba(168,230,255,0.5)'; tc.lineWidth = 2;
+    tc.strokeRect(256 - tw / 2, 10, tw, 76);
+    tc.fillStyle = '#dfe9ff';
+    tc.fillText(p.name, 256, 60);
+    const tag = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(tagC), transparent: true, depthWrite: false }));
+    tag.scale.set(3.4, 0.64, 1);
+    tag.position.y = 1.35 + p.star * 0.5;
+    group.add(tag);
+    p.tagSprite = tag;
+
     group.position.set(...p.pos);
     group.userData = { planet: p };
     scene.add(group);
@@ -553,6 +571,27 @@ function buildScene() {
   ship.position.set(2.2, -1.8, 2.2);
   ship.lookAt(0, 0, 0);
   scene.add(ship);
+  shipMarker = new THREE.Mesh(
+    new THREE.RingGeometry(0.9, 1.05, 40),
+    new THREE.MeshBasicMaterial({ color: 0xa8e6ff, transparent: true, opacity: 0.5, side: THREE.DoubleSide })
+  );
+  shipMarker.rotation.x = -Math.PI / 2;
+  scene.add(shipMarker);
+  const tagCanvas = document.createElement('canvas'); tagCanvas.width = 256; tagCanvas.height = 80;
+  const tctx = tagCanvas.getContext('2d');
+  tctx.fillStyle = 'rgba(22,26,52,0.85)';
+  tctx.beginPath(); tctx.moveTo(14,0); tctx.lineTo(242,0); tctx.lineTo(256,40); tctx.lineTo(242,80); tctx.lineTo(14,80); tctx.closePath(); tctx.fill();
+  tctx.strokeStyle = 'rgba(168,230,255,0.8)'; tctx.lineWidth = 3; tctx.stroke();
+  tctx.fillStyle = '#a8e6ff'; tctx.font = '700 34px "Space Mono", monospace';
+  tctx.textAlign = 'center'; tctx.fillText('YOU', 128, 52);
+  shipTag = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(tagCanvas), transparent: true, depthWrite: false }));
+  shipTag.scale.set(2.2, 0.7, 1);
+  scene.add(shipTag);
+  shipBeam = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.06, 0.02, 1, 10, 1, true),
+    new THREE.MeshBasicMaterial({ color: 0xa8e6ff, transparent: true, opacity: 0.3, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, depthWrite: false })
+  );
+  scene.add(shipBeam);
   addEventListener('resize', onResize);
   onResize();
 }
@@ -690,63 +729,86 @@ function easeInOut(t) { return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2
 
 
 /* ---------------- Traveller ship (detailed mini ship) ---------------- */
-let ship = null, shipTrail = null, travel = null;
+let ship = null, shipTrail = null, travel = null, shipMarker = null, shipTag = null, shipBeam = null, shipStar = null;
 
 function buildShip() {
   const g = new THREE.Group();
-  const hullMat = new THREE.MeshStandardMaterial({ color: 0xe8f4ff, roughness: 0.25, metalness: 0.75, emissive: 0x88a8d8, emissiveIntensity: 0.25 });
-  const accentMat = new THREE.MeshStandardMaterial({ color: 0xa795ff, roughness: 0.3, metalness: 0.6, emissive: 0xa795ff, emissiveIntensity: 0.5 });
-  const glowMat = new THREE.MeshBasicMaterial({ color: 0xa8e6ff, transparent: true, opacity: 0.85 });
+  const hullMat = new THREE.MeshStandardMaterial({ color: 0xf2f7ff, roughness: 0.22, metalness: 0.6, emissive: 0x9ab8e0, emissiveIntensity: 0.2 });
+  const accentMat = new THREE.MeshStandardMaterial({ color: 0xa795ff, roughness: 0.3, metalness: 0.55, emissive: 0xa795ff, emissiveIntensity: 0.55 });
+  const finMat = new THREE.MeshStandardMaterial({ color: 0x7c5cff, roughness: 0.35, metalness: 0.5, emissive: 0x7c5cff, emissiveIntensity: 0.4 });
+  const glassMat = new THREE.MeshStandardMaterial({ color: 0x6ee7ff, roughness: 0.1, metalness: 0.2, emissive: 0x6ee7ff, emissiveIntensity: 0.8, transparent: true, opacity: 0.85 });
+  const glowMat = new THREE.MeshBasicMaterial({ color: 0xa8e6ff, transparent: true, opacity: 0.9 });
+  const flameMat = new THREE.MeshBasicMaterial({ color: 0xffc7ec, transparent: true, opacity: 0.75 });
 
-  // fuselage: elongated dart
-  const hull = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.7, 20), hullMat);
-  hull.rotation.x = Math.PI / 2; // point along -z (forward)
-  g.add(hull);
-  // rear body
-  const rear = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.1, 0.32, 16), hullMat);
-  rear.rotation.x = Math.PI / 2;
-  rear.position.z = 0.48;
-  g.add(rear);
-  // cockpit canopy
-  const canopy = new THREE.Mesh(new THREE.SphereGeometry(0.09, 16, 16, 0, Math.PI * 2, 0, Math.PI / 2), accentMat);
-  canopy.position.set(0, 0.08, 0.02);
-  canopy.scale.set(1, 0.75, 1.6);
-  g.add(canopy);
-  // wings
-  const wingGeo = new THREE.BoxGeometry(0.55, 0.03, 0.28);
-  const wingL = new THREE.Mesh(wingGeo, accentMat); wingL.position.set(-0.33, -0.02, 0.28); wingL.rotation.y = 0.18; g.add(wingL);
-  const wingR = new THREE.Mesh(wingGeo, accentMat); wingR.position.set(0.33, -0.02, 0.28); wingR.rotation.y = -0.18; g.add(wingR);
-  // wingtip lights
-  const tipL = new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 8), new THREE.MeshBasicMaterial({ color: 0xffc7ec }));
-  tipL.position.set(-0.58, -0.02, 0.3); g.add(tipL);
-  const tipR = new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 8), new THREE.MeshBasicMaterial({ color: 0xa8e6ff }));
-  tipR.position.set(0.58, -0.02, 0.3); g.add(tipR);
-  // twin engines
-  const engGeo = new THREE.CylinderGeometry(0.055, 0.07, 0.3, 12);
-  const engL = new THREE.Mesh(engGeo, hullMat); engL.rotation.x = Math.PI / 2; engL.position.set(-0.12, 0, 0.55); g.add(engL);
-  const engR = new THREE.Mesh(engGeo, hullMat); engR.rotation.x = Math.PI / 2; engR.position.set(0.12, 0, 0.55); g.add(engR);
-  // engine glows
-  const egL = new THREE.Mesh(new THREE.SphereGeometry(0.06, 10, 10), glowMat); egL.position.set(-0.12, 0, 0.74); g.add(egL);
-  const egR = new THREE.Mesh(new THREE.SphereGeometry(0.06, 10, 10), glowMat); egR.position.set(0.12, 0, 0.74); g.add(egR);
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.30, 1.5, 24), hullMat);
+  body.rotation.x = Math.PI / 2;
+  g.add(body);
+  const nose = new THREE.Mesh(new THREE.ConeGeometry(0.26, 0.8, 24), accentMat);
+  nose.rotation.x = -Math.PI / 2;
+  nose.position.z = -1.12;
+  g.add(nose);
+  const tip = new THREE.Mesh(new THREE.SphereGeometry(0.06, 10, 10), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+  tip.position.z = -1.5; g.add(tip);
+  const cockpit = new THREE.Mesh(new THREE.SphereGeometry(0.26, 20, 12, 0, Math.PI * 2, Math.PI * 0.35, Math.PI * 0.3), glassMat);
+  cockpit.rotation.x = Math.PI / 2;
+  cockpit.position.z = -0.35;
+  cockpit.scale.set(1.02, 1.02, 0.6);
+  g.add(cockpit);
+  const stern = new THREE.Mesh(new THREE.CylinderGeometry(0.30, 0.24, 0.28, 24), accentMat);
+  stern.rotation.x = Math.PI / 2;
+  stern.position.z = 0.86;
+  g.add(stern);
+  const finShape = new THREE.Shape();
+  finShape.moveTo(0, 0);
+  finShape.lineTo(0.55, -0.12);
+  finShape.lineTo(0.55, 0.42);
+  finShape.lineTo(0.08, 0.5);
+  finShape.closePath();
+  const finGeo = new THREE.ExtrudeGeometry(finShape, { depth: 0.05, bevelEnabled: false });
+  for (let i = 0; i < 3; i++) {
+    const fin = new THREE.Mesh(finGeo, finMat);
+    fin.rotation.x = Math.PI / 2;
+    fin.rotation.z = (i * 2 * Math.PI / 3) + Math.PI / 2;
+    fin.position.z = 0.62;
+    fin.position.x = Math.cos(i * 2 * Math.PI / 3) * 0.24;
+    fin.position.y = Math.sin(i * 2 * Math.PI / 3) * 0.24;
+    fin.rotation.y = -i * 2 * Math.PI / 3;
+    g.add(fin);
+  }
+  const engGeo = new THREE.CylinderGeometry(0.10, 0.13, 0.3, 14);
+  const engL = new THREE.Mesh(engGeo, hullMat); engL.rotation.x = Math.PI / 2; engL.position.set(-0.13, 0, 1.05); g.add(engL);
+  const engR = new THREE.Mesh(engGeo, hullMat); engR.rotation.x = Math.PI / 2; engR.position.set(0.13, 0, 1.05); g.add(engR);
+  const flL = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.55, 12), flameMat);
+  flL.rotation.x = -Math.PI / 2; flL.position.set(-0.13, 0, 1.4); g.add(flL);
+  const flR = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.55, 12), flameMat);
+  flR.rotation.x = -Math.PI / 2; flR.position.set(0.13, 0, 1.4); g.add(flR);
+  g.userData.flames = [flL, flR];
+  const egL = new THREE.Sprite(new THREE.SpriteMaterial({ map: makeGlowTexture(), color: 0xa8e6ff, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.8 }));
+  egL.scale.setScalar(0.7); egL.position.set(-0.13, 0, 1.45); g.add(egL);
+  const egR = new THREE.Sprite(new THREE.SpriteMaterial({ map: makeGlowTexture(), color: 0xa8e6ff, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.8 }));
+  egR.scale.setScalar(0.7); egR.position.set(0.13, 0, 1.45); g.add(egR);
   g.userData.engGlows = [egL, egR];
 
-  // engine trail (fading ribbon of sprites)
   shipTrail = [];
   const trailGroup = new THREE.Group();
-  g.add(trailGroup);
+  scene.add(trailGroup);
   g.userData.trailGroup = trailGroup;
 
-  g.scale.setScalar(0.9);
+  g.scale.setScalar(1.6);
   return g;
 }
 
 function shipArrive(obj) {
+  shipStar = obj;
+  const dc = document.getElementById('dest-compass');
+  if (dc) dc.hidden = true;
   // park near the star, then trigger focus + auto-open the dossier
   const planetPos = obj.group.position.clone();
   const approach = planetPos.clone().add(new THREE.Vector3(1.6, 0.9, 1.6));
   ship.position.copy(approach);
   ship.lookAt(planetPos);
   travelStatus.hidden = true;
+  markVisited(obj.p.key);
   focusPlanet(obj);
   openWizard(obj.p.key);
 }
@@ -761,26 +823,36 @@ function travelTo(obj) {
   mid.sub(center).multiplyScalar(1.25).add(center);
   mid.y += 1.2;
   travel = {
-    t: 0, dur: reducedMotion ? 0.01 : 1.5,
+    t: 0, dur: reducedMotion ? 0.01 : 2.5,
     curve: new THREE.QuadraticBezierCurve3(from, mid, to),
     target: obj,
   };
   setMode('travelling');
   hideCoach();
   travelStatus.hidden = false;
+  const dc = document.getElementById('dest-compass');
+  if (dc) { dc.hidden = false; document.getElementById('dc-target').textContent = obj.p.name; }
   tsTarget.textContent = obj.p.name;
   tsFill.style.width = '0%';
   // camera follows the ship loosely
   fly = {
-    t: 0, dur: reducedMotion ? 0.01 : 1.7,
+    t: 0, dur: reducedMotion ? 0.01 : 2.7,
     fromPos: camera.position.clone(),
     fromTarget: controls.target.clone(),
-    toPos: to.clone().add(new THREE.Vector3(0, 1.4, 3.2)),
+    toPos: to.clone().add(new THREE.Vector3(0, 1.6, 4.2)),
     toTarget: to.clone(),
     obj: null,
   };
 }
 
+
+/* ---------------- Journey tracker ---------------- */
+const visited = new Set();
+function markVisited(key) {
+  visited.add(key);
+  const jt = document.getElementById('jt-value');
+  if (jt) jt.textContent = visited.size + ' / 7 stars visited';
+}
 
 /* ---------------- HUD state machine ---------------- */
 function setMode(mode) {
@@ -861,7 +933,10 @@ function animate() {
     const dirp = ship.position.clone().sub(prev);
     if (dirp.lengthSq() > 1e-6) {
       const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), dirp.normalize());
-      ship.quaternion.slerp(q, 0.2);
+      ship.quaternion.slerp(q, 0.14);
+      const turn = prev.clone().sub(ship.position).cross(dirp).y || 0;
+      const bankQ = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), THREE.MathUtils.clamp(turn * 6, -0.6, 0.6));
+      ship.quaternion.multiply(bankQ);
     }
     // engine glow flicker
     if (ship.userData.engGlows) {
@@ -874,16 +949,16 @@ function animate() {
         map: makeGlowTexture(), color: 0xa8e6ff, transparent: true,
         blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.7,
       }));
-      spr.scale.setScalar(0.28);
-      spr.position.copy(ship.position).add(new THREE.Vector3(0, 0, 0.6).applyQuaternion(ship.quaternion));
+      spr.scale.setScalar(0.5);
+      spr.position.copy(ship.position).add(new THREE.Vector3(0, 0, 1.6).applyQuaternion(ship.quaternion));
       spr.userData.life = 1;
       ship.userData.trailGroup.add(spr);
     }
     if (ship.userData.trailGroup) {
       [...ship.userData.trailGroup.children].forEach(spr => {
-        spr.userData.life -= dt * 1.4;
-        spr.material.opacity = Math.max(0, spr.userData.life * 0.6);
-        spr.scale.setScalar(0.28 * (1 + (1 - spr.userData.life) * 1.8));
+        spr.userData.life -= dt * 0.9;
+        spr.material.opacity = Math.max(0, spr.userData.life * 0.65);
+        spr.scale.setScalar(0.5 * (1 + (1 - spr.userData.life) * 1.6));
         if (spr.userData.life <= 0) { ship.userData.trailGroup.remove(spr); spr.material.dispose(); }
       });
     }
@@ -892,13 +967,32 @@ function animate() {
       travel = null;
       shipArrive(arrived);
     }
-  } else if (ship && ship.userData.trailGroup) {
-    [...ship.userData.trailGroup.children].forEach(spr => {
-      spr.userData.life -= dt * 1.4;
-      spr.material.opacity = Math.max(0, spr.userData.life * 0.6);
-      spr.scale.setScalar(0.28 * (1 + (1 - spr.userData.life) * 1.8));
-      if (spr.userData.life <= 0) { ship.userData.trailGroup.remove(spr); spr.material.dispose(); }
-    });
+  } else if (ship) {
+    // traveller visibility: marker ring, YOU tag, beam to current star, idle flames
+    if (shipMarker) {
+      shipMarker.position.set(ship.position.x, ship.position.y - 0.9 + Math.sin(t * 2) * 0.08, ship.position.z);
+      shipMarker.rotation.z = t * 0.8;
+    }
+    if (shipTag) shipTag.position.set(ship.position.x, ship.position.y + 1.5, ship.position.z);
+    if (shipBeam && shipStar) {
+      const sp = ship.position, tp = shipStar.group.position;
+      shipBeam.position.copy(sp.clone().lerp(tp, 0.5));
+      shipBeam.scale.set(1, sp.distanceTo(tp), 1);
+      shipBeam.lookAt(tp);
+      shipBeam.rotateX(Math.PI / 2);
+      shipBeam.material.opacity = 0.22 + Math.sin(t * 3) * 0.08;
+    }
+    if (ship.userData.flames && !travel) {
+      ship.userData.flames.forEach((f, i) => f.scale.set(1, 0.55 + Math.sin(t * 18 + i) * 0.12, 1));
+    }
+    if (ship.userData.trailGroup) {
+      [...ship.userData.trailGroup.children].forEach(spr => {
+        spr.userData.life -= dt * 0.9;
+        spr.material.opacity = Math.max(0, spr.userData.life * 0.65);
+        spr.scale.setScalar(0.5 * (1 + (1 - spr.userData.life) * 1.6));
+        if (spr.userData.life <= 0) { ship.userData.trailGroup.remove(spr); spr.material.dispose(); }
+      });
+    }
   }
 
   if (fly) {
@@ -920,6 +1014,7 @@ function animate() {
     planetMeshes.forEach(o => {
       o.mesh.rotation.y = t * 0.22 + o.phase;
       o.wire.scale.setScalar((2.2 + o.p.star * 1.6) * (1 + Math.sin(t * 1.6 + o.phase * 3) * 0.08));
+      if (o.p.tagSprite) o.p.tagSprite.position.y = 1.35 + o.p.star * 0.5 + Math.sin(t * 1.2 + o.phase) * 0.08;
       if (o !== focus) o.group.position.y = o.baseY + Math.sin(t * 0.7 + o.phase) * 0.22;
     });
     if (starField) starField.rotation.y = t * 0.008;

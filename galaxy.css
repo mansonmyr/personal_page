@@ -582,3 +582,45 @@ svg { width: 15px; height: 15px; flex: none; }
 @media (prefers-reduced-motion: reduce) {
   .dom-bg-star { animation: none !important; }
 }
+
+/* ---------------- Cockpit frame (corner brackets) ---------------- */
+.hud-frame { position: absolute; inset: 0; z-index: 12; pointer-events: none; }
+.frame-corner {
+  position: absolute; width: 44px; height: 44px;
+  border: 2px solid rgba(168, 230, 255, .4);
+}
+.frame-corner.tl { top: 76px; left: 16px; border-right: none; border-bottom: none; clip-path: polygon(0 0, 100% 0, 0 100%); }
+.frame-corner.tr { top: 76px; right: 16px; border-left: none; border-bottom: none; clip-path: polygon(0 0, 100% 0, 100% 100%); }
+.frame-corner.bl { bottom: 130px; left: 16px; border-right: none; border-top: none; clip-path: polygon(0 0, 0 100%, 100% 100%); }
+.frame-corner.br { bottom: 130px; right: 16px; border-left: none; border-top: none; clip-path: polygon(100% 0, 100% 100%, 0 100%); }
+
+/* journey ticker */
+.journey-ticker {
+  position: absolute; bottom: 130px; left: 20px; z-index: 14;
+  display: flex; align-items: center; gap: 10px;
+  font-family: var(--font-mono); font-size: 10px; letter-spacing: 1.5px;
+  background: rgba(22, 26, 52, .7); border: 1px solid var(--panel-border);
+  padding: 7px 14px; clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
+}
+.jt-label { color: var(--magenta); text-transform: uppercase; }
+.jt-value { color: var(--holo); }
+
+@media (max-width: 760px) {
+  .frame-corner { width: 30px; height: 30px; }
+  .journey-ticker { bottom: 118px; left: 12px; font-size: 9px; }
+}
+
+/* ---------------- Destination compass ---------------- */
+.dest-compass {
+  position: absolute; top: 130px; left: 50%; transform: translateX(-50%);
+  z-index: 14; display: flex; align-items: center; gap: 12px;
+  padding: 9px 20px;
+  background: rgba(22, 26, 52, .75); border: 1px solid rgba(167, 149, 255, .45);
+  clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+  color: var(--violet);
+}
+.dest-compass[hidden] { display: none; }
+.dc-arrow { width: 18px; height: 18px; animation: dcBob 1.4s ease-in-out infinite; }
+@keyframes dcBob { 0%,100% { transform: translateY(-2px); } 50% { transform: translateY(2px); } }
+.dc-text { font-family: var(--font-mono); font-size: 9px; letter-spacing: 2.5px; color: var(--ink-dim); text-transform: uppercase; }
+.dc-target { font-family: var(--font-display); font-size: 12px; color: var(--ink); }
