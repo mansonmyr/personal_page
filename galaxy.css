@@ -533,3 +533,52 @@ svg { width: 15px; height: 15px; flex: none; }
   * { animation: none !important; transition: none !important; }
   html { scroll-behavior: auto; }
 }
+
+/* ---------------- DOM constellation fallback ---------------- */
+.dom-map { position: absolute; inset: 0; z-index: 3; }
+.dom-lines { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.dom-line { stroke: rgba(216, 230, 255, .4); stroke-width: 1.4; }
+.dom-bg-star {
+  position: absolute; width: 2px; height: 2px; border-radius: 50%;
+  background: rgba(220, 232, 255, .8);
+  animation: twinkle 3.5s ease-in-out infinite;
+}
+.dom-bg-star:nth-child(3n) { width: 3px; height: 3px; opacity: .7; }
+.dom-bg-star:nth-child(4n) { opacity: .4; }
+@keyframes twinkle { 0%,100% { opacity: .9; } 50% { opacity: .2; } }
+
+.dom-star {
+  position: absolute; transform: translate(-50%, -50%);
+  width: 46px; height: 46px;
+  background: transparent; border: none; cursor: pointer; padding: 0;
+  display: flex; align-items: center; justify-content: center;
+  -webkit-tap-highlight-color: transparent;
+}
+.dom-glow {
+  position: absolute; inset: -26px; border-radius: 50%;
+  background: radial-gradient(circle, rgba(168, 230, 255, .35) 0%, rgba(168, 230, 255, .12) 40%, transparent 70%);
+  transition: transform .3s ease, opacity .3s ease;
+  pointer-events: none;
+}
+.dom-star .dom-core {
+  display: block; width: 13px; height: 13px; border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #ffffff 0%, var(--star-c, #cfe4ff) 55%, rgba(168, 230, 255, .5) 100%);
+  box-shadow: 0 0 12px var(--star-c, #cfe4ff), 0 0 28px rgba(168, 230, 255, .4);
+  transition: transform .25s ease;
+  pointer-events: none;
+}
+.dom-star .dom-label {
+  position: absolute; top: calc(100% + 2px); left: 50%; transform: translateX(-50%);
+  font-family: var(--font-mono); font-size: 10px; letter-spacing: 1.5px;
+  color: var(--ink-dim); white-space: nowrap; pointer-events: none;
+  transition: color .25s ease;
+}
+.dom-star:hover .dom-glow { transform: scale(1.5); opacity: 1; }
+.dom-star:hover .dom-core { transform: scale(1.45); }
+.dom-star:hover .dom-label { color: var(--holo); }
+.dom-star:focus-visible { outline: 2px solid var(--holo); outline-offset: 4px; border-radius: 50%; }
+.dom-star:active .dom-core { cursor: grabbing; }
+
+@media (prefers-reduced-motion: reduce) {
+  .dom-bg-star { animation: none !important; }
+}

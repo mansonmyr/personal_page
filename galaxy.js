@@ -1470,138 +1470,154 @@ let hinted = false;
 canvas.addEventListener('pointerdown', () => {
 }, { once: true });
 
-/* ---------------- 2D fallback scene (no WebGL) ---------------- */
-function startFallbackScene(reason, targetCanvas) {
-  const c = targetCanvas || canvas;
-  const ctx = c.getContext('2d');
-  if (!ctx) {
-    modeText.textContent = 'Star map';
-    stage.hidden = false;
-    canvas.style.background = 'radial-gradient(ellipse 60% 45% at 20% 25%, rgba(201,184,255,.16), transparent 65%), radial-gradient(ellipse 55% 40% at 80% 70%, rgba(168,230,255,.12), transparent 65%), #141430';
-    return;
-  }
-  stage.hidden = false;
-  stage.prepend(c);
-  document.body.style.overflow = 'hidden';
+/* ---------------- DOM constellation fallback (no WebGL) ----------------
+   Canvas is fragile across environments; the DOM never fails to render.
+   Stars are real elements: native hover intel, click-to-open, and drag. */
+function startFallbackScene(reason) {
   modeText.textContent = 'Star map';
-  const w = () => innerWidth, h = () => innerHeight;
+  stage.hidden = false;
+  document.body.style.overflow = 'hidden';
+
+  const layer = document.createElement('div');
+  layer.id = 'dom-map';
+  layer.className = 'dom-map';
+  stage.appendChild(layer);
+
+  // SVG for constellation lines (behind the stars)
+  const svgNS = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(svgNS, 'svg');
+  svg.classList.add('dom-lines');
+  layer.appendChild(svg);
+  const lineEls = LEO_LINES.map(() => {
+    const l = document.createElementNS(svgNS, 'line');
+    l.setAttribute('class', 'dom-line');
+    svg.appendChild(l);
+    return l;
+  });
+
+  // background stars
+  const bgStars = [];
+  for (let i = 0; i < 120; i++) {
+    const s = document.createElement('i');
+    s.className = 'dom-bg-star';
+    s.style.left = Math.random() * 100 + '%';
+    s.style.top = Math.random() * 100 + '%';
+    s.style.animationDelay = (Math.random() * 4).toFixed(2) + 's';
+    layer.appendChild(s);
+    bgStars.push(s);
+  }
+
+  // section stars
+  const starEls = {};
   const layout = () => {
-    // fill the viewport: constellation spans ~12.4 x 6.3 world units
-    const scale = Math.min(w() / 14, h() / 8);
+    // keep stars inside the safe area: below the HUD rail, above the dock
+    const top = 96, bottom = innerHeight - 150;
+    const left = 90, right = innerWidth - 90;
+    const scale = Math.min((right - left) / 14, (bottom - top) / 7.2);
     return PLANETS.map(p => ({
-      ...p,
-      x: w() / 2 + p.pos[0] * scale,
-      y: h() / 2 - p.pos[1] * scale,
-      r: 7 + p.star * 6,
-      glow: 0, tw: Math.random() * Math.PI * 2,
+      p,
+      x: left + (innerWidth - 180) / 2 + p.pos[0] * scale,
+      y: top + (bottom - top) / 2 - p.pos[1] * scale,
     }));
   };
-  let worlds = layout();
-  // CRITICAL: size the canvas backing store to the viewport or nothing paints
-  const resize = () => {
-    c.width = w(); c.height = h();
-    worlds = layout();
-  };
-  resize();
-  let stars = Array.from({ length: 220 }, () => ({
-    x: Math.random(), y: Math.random(), r: Math.random() * 1.3 + 0.3, a: Math.random(),
-  }));
-  let raf = null, t0 = performance.now();
+  let positions = layout();
 
-  function draw(now) {
-    const t = (now - t0) / 1000;
-    ctx.clearRect(0, 0, w(), h());
-    stars.forEach(s => {
-      s.a += (Math.random() - 0.5) * 0.04;
-      s.a = Math.max(0.1, Math.min(0.95, s.a));
-      ctx.beginPath(); ctx.arc(s.x * w(), s.y * h(), s.r, 0, 7);
-      ctx.fillStyle = `rgba(191,216,255,${s.a})`; ctx.fill();
-    });
-    // Leo constellation lines
-    ctx.save();
-    ctx.strokeStyle = 'rgba(216,230,255,0.35)';
-    ctx.lineWidth = 1.2;
-    LEO_LINES.forEach(([a, b]) => {
-      const wa = worlds.find(o => o.key === a), wb = worlds.find(o => o.key === b);
-      if (!wa || !wb) return;
-      ctx.beginPath(); ctx.moveTo(wa.x, wa.y); ctx.lineTo(wb.x, wb.y); ctx.stroke();
-    });
-    ctx.restore();
-    worlds.forEach(o => {
-      const hover = fallback && fallback.hoveredKey === o.key;
-      o.glow += (hover ? 1 : 0) * 0.1 - (hover ? 0 : 1) * 0.05;
-      o.glow = Math.max(0, Math.min(1, o.glow));
-      const tw = reducedMotion ? 1 : 1 + Math.sin(t * 1.6 + o.tw * 3) * 0.08;
-      const bob = reducedMotion ? 0 : Math.sin(t * 0.8 + o.tw) * 4;
-      const c = `#${o.color.toString(16).padStart(6, '0')}`;
-      // halo
-      const g = ctx.createRadialGradient(o.x, o.y + bob, o.r * 0.3, o.x, o.y + bob, o.r * (3 + o.star * 1.5 + o.glow));
-      g.addColorStop(0, c + 'aa'); g.addColorStop(1, c + '00');
-      ctx.fillStyle = g;
-      ctx.beginPath(); ctx.arc(o.x, o.y + bob, o.r * (3 + o.star * 1.5 + o.glow), 0, 7); ctx.fill();
-      // star core
-      ctx.beginPath(); ctx.arc(o.x, o.y + bob, o.r * 0.5 * tw, 0, 7);
-      ctx.fillStyle = '#ffffff'; ctx.globalAlpha = 0.95; ctx.fill(); ctx.globalAlpha = 1;
-      ctx.beginPath(); ctx.arc(o.x, o.y + bob, o.r * 0.5 * tw, 0, 7);
-      ctx.fillStyle = c; ctx.globalAlpha = 0.55; ctx.fill(); ctx.globalAlpha = 1;
-      // sparkle cross
-      const sl = o.r * (1.8 + o.star);
-      ctx.strokeStyle = c + 'cc'; ctx.lineWidth = 1.4;
-      ctx.beginPath();
-      ctx.moveTo(o.x - sl, o.y + bob); ctx.lineTo(o.x + sl, o.y + bob);
-      ctx.moveTo(o.x, o.y + bob - sl); ctx.lineTo(o.x, o.y + bob + sl);
-      ctx.stroke();
-      ctx.font = '10px "Space Mono", monospace';
-      ctx.fillStyle = hover ? '#a8e6ff' : 'rgba(166,179,216,.85)';
-      ctx.textAlign = 'center';
-      ctx.fillText(o.name.toUpperCase(), o.x, o.y + bob + o.r + 16);
-    });
-    raf = requestAnimationFrame(draw);
-  }
-  raf = requestAnimationFrame(draw);
+  PLANETS.forEach(p => {
+    const el = document.createElement('button');
+    el.type = 'button';
+    el.className = 'dom-star';
+    el.dataset.key = p.key;
+    el.setAttribute('aria-label', MISSIONS[p.key].label + ' — ' + p.name);
+    el.innerHTML = `<span class="dom-glow"></span><span class="dom-core"></span><span class="dom-label">${p.name}</span>`;
+    el.style.setProperty('--star-c', '#' + p.color.toString(16).padStart(6, '0'));
+    layer.appendChild(el);
+    starEls[p.key] = el;
 
-  const pick = e => {
-    const rect = c.getBoundingClientRect();
-    const x = e.clientX - rect.left, y = e.clientY - rect.top;
-    let best = null;
-    worlds.forEach(o => {
-      const d = Math.hypot(x - o.x, y - o.y);
-      if (d < o.r + 34) best = o;
-    });
-    return best;
-  };
-  const onMove = e => {
-    const hit = pick(e);
-    fallback = fallback || { hoveredKey: null };
-    fallback.hoveredKey = hit ? hit.key : null;
-    fallback.hoveredKey = hit ? hit.key : null;
-    if (hit) {
-      const m = MISSIONS[hit.key];
+    el.addEventListener('mouseenter', () => {
+      const m = MISSIONS[p.key];
       tooltipTag.textContent = m.label;
-      tooltipBody.innerHTML = `<b>${hit.name}</b>`;
+      tooltipBody.innerHTML = `<b>${p.name}</b>`;
       tooltip.hidden = false;
-      tooltip.style.left = Math.max(140, Math.min(innerWidth - 140, hit.x)) + 'px';
-      tooltip.style.top = Math.max(120, hit.y - hit.r - 24) + 'px';
-      c.style.cursor = 'pointer';
-    } else { hideTooltip(); c.style.cursor = 'default'; }
-  };
-  const onLeave = () => { fallback && (fallback.hoveredKey = null); hideTooltip(); };
-  const onPick = e => {
-    const hit = pick(e);
-    if (hit) openWizard(hit.key);
-  };
-  c.addEventListener('pointermove', onMove);
-  c.addEventListener('pointerleave', onLeave);
-  c.addEventListener('click', onPick);
-  addEventListener('resize', resize);
+      const r = el.getBoundingClientRect();
+      tooltip.style.left = Math.max(140, Math.min(innerWidth - 140, r.left + r.width / 2)) + 'px';
+      tooltip.style.top = Math.max(130, r.top) + 'px';
+    });
+    el.addEventListener('mouseleave', hideTooltip);
+    el.addEventListener('click', () => {
+      hideTooltip();
+      if (focus && focus.p.key === p.key) { openWizard(p.key); return; }
+      if (focus) unfocus();
+      openWizard(p.key); // map mode: open directly (no ship/3D to fly)
+    });
+    // drag to relocate
+    let dragging = false, moved = false, sx = 0, sy = 0, ox = 0, oy = 0;
+    const startDrag = e => {
+      try { el.dataset.d = 'down'; } catch {}
+      dragging = true; moved = false;
+      sx = e.clientX; sy = e.clientY;
+      ox = positions.find(q => q.p.key === p.key).x;
+      oy = positions.find(q => q.p.key === p.key).y;
+      if (el.setPointerCapture) { try { el.setPointerCapture(e.pointerId); } catch {} }
+    };
+    el.addEventListener('pointerdown', startDrag);
+    el.addEventListener('mousedown', startDrag);
+    el.addEventListener('touchstart', startDrag, { passive: true });
+    const onDragMove = e => {
+      try { if (dragging) el.dataset.d = 'move'; } catch {}
+      if (!dragging) return;
+      if (e.pointerType === undefined && e.buttons === 0) return;
+      const dx = e.clientX - sx, dy = e.clientY - sy;
+      if (Math.hypot(dx, dy) > 6) moved = true;
+      const pos = positions.find(q => q.p.key === p.key);
+      pos.x = Math.max(90, Math.min(innerWidth - 90, ox + dx));
+      pos.y = Math.max(96, Math.min(innerHeight - 150, oy + dy));
+      placeStar(p.key, pos.x, pos.y);
+    };
+    const onDragEnd = () => { dragging = false; };
+    window.addEventListener('pointermove', onDragMove);
+    window.addEventListener('mousemove', onDragMove);
+    window.addEventListener('pointerup', onDragEnd);
+    window.addEventListener('mouseup', onDragEnd);
+    // cleanup not critical: single fallback instance per page load
+  });
 
-  fallback = { hoveredKey: null,
+  function placeStar(key, x, y) {
+    const el = starEls[key];
+    el.style.left = x + 'px';
+    el.style.top = y + 'px';
+    // update connected lines
+    LEO_LINES.forEach(([a, b], i) => {
+      if (a === key || b === key) {
+        const pa = positions.find(q => q.p.key === a);
+        const pb = positions.find(q => q.p.key === b);
+        lineEls[i].setAttribute('x1', pa.x); lineEls[i].setAttribute('y1', pa.y);
+        lineEls[i].setAttribute('x2', pb.x); lineEls[i].setAttribute('y2', pb.y);
+      }
+    });
+  }
+
+  function placeAll() {
+    positions = layout();
+    positions.forEach(({ p, x, y }) => {
+      const el = starEls[p.key];
+      el.style.left = x + 'px';
+      el.style.top = y + 'px';
+    });
+    LEO_LINES.forEach(([a, b], i) => {
+      const pa = positions.find(q => q.p.key === a);
+      const pb = positions.find(q => q.p.key === b);
+      lineEls[i].setAttribute('x1', pa.x); lineEls[i].setAttribute('y1', pa.y);
+      lineEls[i].setAttribute('x2', pb.x); lineEls[i].setAttribute('y2', pb.y);
+    });
+  }
+  placeAll();
+  const onResize = () => placeAll();
+  addEventListener('resize', onResize);
+
+  fallback = { isDom: true,
     dispose() {
-      cancelAnimationFrame(raf);
-      c.removeEventListener('pointermove', onMove);
-      c.removeEventListener('pointerleave', onLeave);
-      c.removeEventListener('click', onPick);
-      removeEventListener('resize', resize);
+      layer.remove();
+      removeEventListener('resize', onResize);
       fallback = null;
     } };
 }
