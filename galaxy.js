@@ -313,13 +313,22 @@ const wizardStage = document.getElementById('wizard-stage');
 const wizardDots = document.getElementById('wizard-dots');
 const wizardTitle = document.getElementById('wizard-title');
 const wizardKicker = document.getElementById('wizard-kicker');
-const wizardCounter = document.getElementById('wizard-counter');
 const cnGrid = document.getElementById('cn-grid');
-const hint = document.getElementById('stage-hint');
 const hudClock = document.getElementById('hud-clock');
-const focusControls = document.getElementById('focus-controls');
+const hudMode = document.getElementById('hud-mode');
+const modeText = document.getElementById('mode-text');
+const coach = document.getElementById('coach');
+const travelStatus = document.getElementById('travel-status');
+const tsTarget = document.getElementById('ts-target');
+const tsFill = document.getElementById('ts-fill');
+const dockFree = document.getElementById('dock-free');
+const dockFocused = document.getElementById('dock-focused');
+const dockMenu = document.getElementById('dock-menu');
+const menuBtn = document.getElementById('menu-btn');
+const helpOverlay = document.getElementById('help-overlay');
 const focusTitle = document.getElementById('focus-title');
 const focusSub = document.getElementById('focus-sub');
+const modeDot = document.getElementById('mode-dot');
 
 /* focus-controls buttons are injected into index.html markup */
 setInterval(() => {
@@ -750,6 +759,7 @@ function shipArrive(obj) {
   const approach = planetPos.clone().add(new THREE.Vector3(1.6, 0.9, 1.6));
   ship.position.copy(approach);
   ship.lookAt(planetPos);
+  travelStatus.hidden = true;
   focusPlanet(obj);
 }
 
@@ -767,6 +777,11 @@ function travelTo(obj) {
     curve: new THREE.QuadraticBezierCurve3(from, mid, to),
     target: obj,
   };
+  setMode('travelling');
+  hideCoach();
+  travelStatus.hidden = false;
+  tsTarget.textContent = obj.p.name;
+  tsFill.style.width = '0%';
   // camera follows the ship loosely
   fly = {
     t: 0, dur: reducedMotion ? 0.01 : 1.7,
@@ -776,6 +791,23 @@ function travelTo(obj) {
     toTarget: to.clone(),
     obj: null,
   };
+}
+
+
+/* ---------------- HUD state machine ---------------- */
+function setMode(mode) {
+  // mode: 'free' | 'travelling' | 'docked'
+  hudMode.classList.remove('docked', 'travelling');
+  if (mode === 'travelling') { hudMode.classList.add('travelling'); modeText.textContent = 'En route'; }
+  else if (mode === 'docked') { hudMode.classList.add('docked'); modeText.textContent = 'Docked'; }
+  else modeText.textContent = 'Free flight';
+  dockFree.hidden = mode !== 'free';
+  dockFocused.hidden = mode !== 'docked';
+}
+
+function hideCoach() {
+  if (coach && !coach.classList.contains('hidden')) coach.classList.add('hidden');
+  try { localStorage.setItem('okh-coach-done', '1'); } catch {}
 }
 
 function focusPlanet(obj) {
@@ -800,11 +832,13 @@ function focusPlanet(obj) {
   obj.mesh.material.opacity = 0.25; obj.mesh.material.transparent = true;
   spawnHudPanels(obj.p.key);
   // DOM chrome
-  focusControls.hidden = false;
+  dockFocused.hidden = false;
+  dockFree.hidden = true;
   focusTitle.textContent = obj.p.name;
-  focusSub.textContent = MISSIONS[obj.p.key].label + ' · ' + obj.p.name;
+  focusSub.textContent = MISSIONS[obj.p.key].label;
   hideTooltip();
-  hint.style.opacity = '0.35';
+  setMode('docked');
+  travelStatus.hidden = true;
 }
 
 let focusObjWire = null;
@@ -823,9 +857,10 @@ function unfocus() {
   if (focusObjWire) { focusObjWire.material.opacity = focusObjWire.userData.wasOp ?? 0.7; focusObjWire = null; }
   focus = null;
   disposeHudPanels();
-  focusControls.hidden = true;
+  dockFocused.hidden = true;
+  dockFree.hidden = false;
   controls.autoRotate = !reducedMotion;
-  hint.style.opacity = '';
+  setMode('free');
 }
 
 function animate() {
@@ -837,6 +872,7 @@ function animate() {
   // camera fly animation
   if (travel) {
     travel.t += dt / travel.dur;
+    tsFill.style.width = Math.min(100, travel.t * 100).toFixed(0) + '%';
     const k = easeInOut(Math.min(1, travel.t));
     const prev = ship.position.clone();
     ship.position.copy(travel.curve.getPoint(k));
@@ -950,8 +986,8 @@ function animate() {
   renderer.render(scene, camera);
   } catch (err) {
     cancelAnimationFrame(animId);
-    hint.textContent = 'ANIMATION ERROR: ' + err.message;
-    hint.style.color = '#ff8fb0';
+    modeText.textContent = 'ERROR: ' + err.message.slice(0, 40);
+    hudMode.classList.add('travelling');
     console.error('galaxy animate error', err);
   }
 }
@@ -1077,7 +1113,6 @@ function goToSlide(i) {
     el.style.visibility = Math.abs(j - current) <= 1 ? 'visible' : 'hidden';
   });
   [...wizardDots.children].forEach((b, j) => b.classList.toggle('active', j === current));
-  wizardCounter.textContent = `${String(current + 1).padStart(2, '0')} / ${String(slides.length).padStart(2, '0')}`;
 }
 
 function closeWizard() { wizard.hidden = true; }
@@ -1148,7 +1183,44 @@ document.getElementById('focus-dossier').addEventListener('click', () => { if (f
 document.getElementById('focus-back').addEventListener('click', unfocus);
 
 /* ---------------- Wire up buttons ---------------- */
-introEnter.addEventListener('click', () => dismissIntro());
+
+/* ---- cockpit: overflow menu ---- */
+function closeDockMenu() {
+  dockMenu.hidden = true;
+  menuBtn.setAttribute('aria-expanded', 'false');
+}
+menuBtn.addEventListener('click', e => {
+  e.stopPropagation();
+  const open = dockMenu.hidden;
+  dockMenu.hidden = !open;
+  menuBtn.setAttribute('aria-expanded', String(open));
+});
+dockMenu.addEventListener('click', e => e.stopPropagation());
+document.addEventListener('click', closeDockMenu);
+addEventListener('keydown', e => { if (e.key === 'Escape') closeDockMenu(); });
+
+/* ---- cockpit: help overlay ---- */
+const helpBtn = document.getElementById('help-btn');
+const helpClose = document.getElementById('help-close');
+helpBtn.addEventListener('click', () => { helpOverlay.hidden = false; });
+helpClose.addEventListener('click', () => { helpOverlay.hidden = true; });
+helpOverlay.addEventListener('click', e => { if (e.target === helpOverlay) helpOverlay.hidden = true; });
+
+/* ---- keyboard: '?' toggles help ---- */
+addEventListener('keydown', e => {
+  if (e.key === '?' && wizard.hidden) {
+    helpOverlay.hidden = !helpOverlay.hidden;
+  } else if (e.key === 'Escape' && !helpOverlay.hidden) {
+    helpOverlay.hidden = true;
+  }
+});
+
+/* ---- one-time coach ---- */
+let coachDone = false;
+try { coachDone = !!localStorage.getItem('okh-coach-done'); } catch {}
+if (coachDone) coach.classList.add('hidden');
+
+introEnter.addEventListener('click', () => { dismissIntro(); });
 resetBtn.addEventListener('click', () => { unfocus(); if (camera) { camera.position.set(0, 3, 14); controls.target.set(0, 0, 0); controls.update(); } });
 
 function dismissIntro() {
@@ -1230,18 +1302,17 @@ canvas.addEventListener('pointerleave', () => { endDrag(); downPos = null; downO
 /* hint fade after first interaction */
 let hinted = false;
 canvas.addEventListener('pointerdown', () => {
-  if (!hinted) { hinted = true; hint.style.opacity = '0.5'; }
 }, { once: true });
 
 /* ---------------- 2D fallback scene (no WebGL) ---------------- */
 let fallback = null;
 function startFallbackScene(reason) {
   const ctx = canvas.getContext('2d');
-  if (!ctx) { hint.textContent = 'WEBGL UNAVAILABLE — use the QUICK JUMP buttons below to open each mission log.'; hint.style.color = '#ff8fb0'; stage.hidden = false; return; }
+  if (!ctx) { modeText.textContent = 'Map mode'; stage.hidden = false; return; }
   stage.hidden = false;
   stage.prepend(canvas);
   document.body.style.overflow = 'hidden';
-  hint.textContent = '2D STELLAR MAP MODE (WebGL unavailable on this device) · HOVER / TAP A WORLD TO OPEN ITS MISSION LOG';
+  modeText.textContent = 'Star map mode';
   const w = () => innerWidth, h = () => innerHeight;
   const layout = () => {
     const sx = Math.min(w() / 1280, 1.6), sy = Math.min(h() / 720, 1.6), s = Math.min(sx, sy);

@@ -3,14 +3,14 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Ooi Kai Hong — an interactive intergalactic 3D CV. Explore my career as a personal galaxy: biomedical research, advanced microscopy, clinical research ethics and applied AI.">
-  <meta name="theme-color" content="#050510">
+  <meta name="description" content="Ooi Kai Hong — an interactive intergalactic 3D CV. A traveller's journey through the Leo constellation: biomedical research, advanced microscopy, clinical research ethics and applied AI.">
+  <meta name="theme-color" content="#141430">
   <title>Ooi Kai Hong — Intergalactic CV</title>
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Exo+2:ital,wght@0,300;0,400;0,600;0,700;1,300&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="galaxy.css?v=9">
+  <link rel="stylesheet" href="galaxy.css?v=10">
   <script type="importmap">
   {
     "imports": {
@@ -21,19 +21,24 @@
   </script>
 </head>
 <body>
-  <!-- INTRO: brief boot screen, then the galaxy takes over -->
+  <!-- ============ INTRO ============ -->
   <div class="intro-overlay" id="intro-overlay">
     <div class="intro-box">
-      <div class="intro-kicker">TRANSMISSION INCOMING</div>
-      <h1 class="intro-title">OOI KAI HONG<br><span>STELLAR DOSSIER</span></h1>
+      <div class="intro-kicker">Incoming transmission</div>
+      <h1 class="intro-title">Ooi Kai Hong<br><span>Stellar Dossier</span></h1>
       <div class="intro-sub">Biomedical research · Quantitative imaging · Applied AI</div>
       <div class="intro-actions">
-        <a class="holo-btn primary" href="assets/documents/CV_KaiHongOoi.pdf" download="CV_KaiHongOoi.pdf">⤓ DOWNLOAD CV (PDF)</a>
-        <a class="holo-btn ghost" href="https://www.linkedin.com/in/mk-990801" target="_blank" rel="noreferrer">LINKEDIN ↗</a>
-        <a class="holo-btn ghost" href="https://github.com/mansonmyr" target="_blank" rel="noreferrer">GITHUB ↗</a>
+        <a class="btn-primary-lg" href="assets/documents/CV_KaiHongOoi.pdf" download="CV_KaiHongOoi.pdf">
+          <svg viewBox="0 0 16 16"><path d="M8 1v9m0 0L5 7m3 3 3-3M2 13h12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          Download CV
+        </a>
+        <a class="btn-ghost-lg" href="https://www.linkedin.com/in/mk-990801" target="_blank" rel="noreferrer">LinkedIn</a>
+        <a class="btn-ghost-lg" href="https://github.com/mansonmyr" target="_blank" rel="noreferrer">GitHub</a>
       </div>
-      <button class="holo-btn" type="button" id="intro-enter">◎ LAUNCH THE GALAXY</button>
-      <div class="intro-note" id="intro-note">YOU ARE THE TRAVELLER · CLICK ANY STAR OF LEO AND YOUR SHIP FLIES THERE</div>
+      <button class="btn-launch" type="button" id="intro-enter">
+        <svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.4" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="8" cy="8" r="1.8" fill="currentColor"/></svg>
+        Launch the galaxy
+      </button>
     </div>
   </div>
 
@@ -41,94 +46,156 @@
   <div id="nebula-glow" aria-hidden="true"></div>
   <div id="vignette" aria-hidden="true"></div>
 
-  <header class="hud-top">
-    <a class="hud-brand" href="#top" aria-label="Ooi Kai Hong home">
-      <span class="hud-mark">OKH</span>
-      <span class="hud-name">OOI KAI HONG · LEO CONSTELLATION</span>
-    </a>
-    <div class="hud-status">
-      <span class="status-dot" aria-hidden="true"></span>
-      <span id="hud-clock">--:--:-- UTC</span>
+  <!-- ============ COCKPIT HUD (state-driven) ============ -->
+  <div class="galaxy-stage" id="galaxy-stage" hidden>
+
+    <!-- top rail -->
+    <header class="hud-rail" id="hud-rail">
+      <div class="hud-brand">
+        <span class="hud-mark">OKH</span>
+        <span class="hud-name">Ooi Kai Hong</span>
+      </div>
+      <div class="hud-mode" id="hud-mode">
+        <span class="mode-dot" id="mode-dot" aria-hidden="true"></span>
+        <span id="mode-text">Free flight</span>
+      </div>
+      <div class="hud-right">
+        <span class="hud-clock" id="hud-clock">--:--:-- UTC</span>
+        <button class="icon-btn" type="button" id="reset-view" aria-label="Reset view" title="Reset view">
+          <svg viewBox="0 0 16 16"><path d="M13 8a5 5 0 1 1-1.5-3.6M13 2.6v3h-3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <button class="icon-btn" type="button" id="help-btn" aria-label="Help" title="How to explore">
+          <svg viewBox="0 0 16 16"><path d="M6 6a2 2 0 1 1 2.7 1.9c-.6.3-1.2.8-1.2 1.6v.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="12.4" r=".9" fill="currentColor"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- one-time coach line -->
+    <div class="coach" id="coach" aria-live="polite">
+      <svg viewBox="0 0 16 16" class="coach-icon"><path d="M8 2 14 13H2Z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>
+      <span>Click a star to begin your journey</span>
     </div>
-  </header>
 
-  <main id="top">
-    <!-- GALAXY SCENE (the site itself) -->
-    <div class="galaxy-stage" id="galaxy-stage" hidden>
-      <div class="stage-header">
-        <button class="holo-btn small" type="button" id="exit-galaxy">✕ OVERVIEW</button>
-        <div class="stage-title">THE LEO CONSTELLATION · EACH STAR IS A SECTION · DRAG TO ORBIT · DRAG A STAR TO MOVE IT</div>
-        <button class="holo-btn small" type="button" id="reset-view">⟲ RESET VIEW</button>
-      </div>
-      <div class="stage-hint" id="stage-hint">CLICK A STAR — YOUR SHIP FLIES THERE · HOVER FOR INTEL · DRAG TO ORBIT · DRAG A STAR TO RELOCATE IT</div>
+    <!-- travelling status -->
+    <div class="travel-status" id="travel-status" hidden aria-live="polite">
+      <span class="ts-label">En route</span>
+      <span class="ts-target" id="ts-target">—</span>
+      <span class="ts-bar"><i id="ts-fill"></i></span>
+    </div>
 
-      <!-- FOCUS MODE: in-scene station dashboard controls -->
-      <div class="focus-controls" id="focus-controls" hidden>
-        <div class="focus-info">
-          <span class="focus-kicker" id="focus-sub">—</span>
-          <strong class="focus-name" id="focus-title">—</strong>
+    <!-- hover intel -->
+    <div class="intel" id="holo-tooltip" hidden>
+      <div class="intel-tag" id="tooltip-tag">Intel</div>
+      <div class="intel-body" id="tooltip-body"></div>
+    </div>
+
+    <!-- DOCK: contextual bottom bar -->
+    <footer class="dock" id="dock">
+      <!-- state: free flight -->
+      <div class="dock-pane" id="dock-free">
+        <div class="dock-stars" id="cn-grid"></div>
+        <div class="dock-more">
+          <button class="dock-menu-btn" type="button" id="menu-btn" aria-haspopup="true" aria-expanded="false" aria-controls="dock-menu">
+            <svg viewBox="0 0 16 16"><path d="M3 4h10M3 8h10M3 12h10" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+            <span>More</span>
+          </button>
         </div>
-        <div class="focus-actions">
-          <button class="holo-btn small" type="button" id="focus-prev">◂ PANEL</button>
-          <button class="holo-btn small primary" type="button" id="focus-dossier">OPEN FULL DOSSIER ▸</button>
-          <button class="holo-btn small" type="button" id="focus-next">PANEL ▸</button>
-          <button class="holo-btn small" type="button" id="focus-back">⟵ BACK TO ORBIT</button>
+      </div>
+
+      <!-- state: docked at a star -->
+      <div class="dock-pane" id="dock-focused" hidden>
+        <button class="dock-chip" type="button" id="focus-back">
+          <svg viewBox="0 0 16 16"><path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span>Back to orbit</span>
+        </button>
+        <div class="dock-focus-info">
+          <span class="dock-focus-kicker" id="focus-sub">—</span>
+          <strong class="dock-focus-name" id="focus-title">—</strong>
+        </div>
+        <div class="dock-nav">
+          <button class="icon-btn" type="button" id="focus-prev" aria-label="Previous panel" title="Previous panel">
+            <svg viewBox="0 0 16 16"><path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <button class="dock-cta" type="button" id="focus-dossier">Open full dossier</button>
+          <button class="icon-btn" type="button" id="focus-next" aria-label="Next panel" title="Next panel">
+            <svg viewBox="0 0 16 16"><path d="m6 3 5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
         </div>
       </div>
 
-      <!-- HOLOGRAM TOOLTIP -->
-      <div class="holo-tooltip" id="holo-tooltip" hidden>
-        <div class="tooltip-corner tl"></div><div class="tooltip-corner tr"></div>
-        <div class="tooltip-corner bl"></div><div class="tooltip-corner br"></div>
-        <div class="tooltip-tag" id="tooltip-tag">INTEL</div>
-        <div class="tooltip-body" id="tooltip-body"></div>
-        <div class="tooltip-cta" id="tooltip-cta">CLICK TO OPEN ▸</div>
+      <!-- overflow menu (email, links) -->
+      <div class="dock-menu" id="dock-menu" hidden>
+        <a href="assets/documents/CV_KaiHongOoi.pdf" download="CV_KaiHongOoi.pdf">
+          <svg viewBox="0 0 16 16"><path d="M8 1v9m0 0L5 7m3 3 3-3M2 13h12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          Download CV (PDF)
+        </a>
+        <a href="https://www.linkedin.com/in/mk-990801" target="_blank" rel="noreferrer">
+          <svg viewBox="0 0 16 16"><path d="M3 6v7M3 3.5v.01M7 13V9.5a2 2 0 0 1 4 0V13M7 6v7" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          LinkedIn
+        </a>
+        <a href="https://github.com/mansonmyr" target="_blank" rel="noreferrer">
+          <svg viewBox="0 0 16 16"><path d="M5 5.5a3 3 0 0 1 6 0c0 2.2 1 2.6 1.5 3-.4.4-1.5.5-1.5 1.5v.5c0 1.5-1.5 2-3 2s-3-.5-3-2v-.5c0-1-1.1-1.1-1.5-1.5.5-.4 1.5-.8 1.5-3Z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>
+          GitHub
+        </a>
+        <button type="button" id="email-open-btn">
+          <svg viewBox="0 0 16 16"><rect x="2" y="4" width="12" height="9" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="m2.5 5 5.5 4 5.5-4" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>
+          Email
+        </button>
+        <div class="dock-menu-email" id="email-panel" hidden>
+          <input id="contact-email" type="text" value="mansonooi@yahoo.com" readonly spellcheck="false" aria-label="Email address">
+          <button class="dock-copy" type="button" id="email-copy">Copy</button>
+        </div>
+        <div class="dock-menu-meta">Malaysia · EN · 中文 · BM · 粤 · 한국어</div>
       </div>
+    </footer>
 
-      <!-- MISSION LOG WIZARD (multi-slide flipper) -->
-      <div class="wizard" id="wizard" hidden>
-        <div class="wizard-backdrop" id="wizard-backdrop"></div>
-        <div class="wizard-panel" role="dialog" aria-modal="true" aria-labelledby="wizard-title">
-          <div class="wizard-chrome">
-            <div class="wizard-title-row">
-              <span class="wizard-kicker" id="wizard-kicker">MISSION LOG</span>
-              <h2 class="wizard-title" id="wizard-title">—</h2>
-            </div>
-            <button class="holo-btn small close-wizard" type="button" id="wizard-close" aria-label="Close mission log">✕</button>
+    <!-- help overlay -->
+    <div class="help-overlay" id="help-overlay" hidden>
+      <div class="help-card" role="dialog" aria-modal="true" aria-labelledby="help-title">
+        <h2 id="help-title">How to explore</h2>
+        <ul>
+          <li><b>Travel:</b> click any star of Leo — your ship flies there and the station opens.</li>
+          <li><b>Intel:</b> hover a star for a quick summary.</li>
+          <li><b>Orbit:</b> drag empty space to rotate; scroll or pinch to zoom.</li>
+          <li><b>Rearrange:</b> press and drag a star to relocate it.</li>
+          <li><b>Panels:</b> when docked, use arrows or ← → keys to browse; open the full dossier for details.</li>
+          <li><b>Keyboard:</b> <kbd>Esc</kbd> back to orbit · <kbd>?</kbd> this help.</li>
+        </ul>
+        <button class="dock-cta" type="button" id="help-close">Got it</button>
+      </div>
+    </div>
+
+    <!-- wizard (full dossier) -->
+    <div class="wizard" id="wizard" hidden>
+      <div class="wizard-backdrop" id="wizard-backdrop"></div>
+      <div class="wizard-panel" role="dialog" aria-modal="true" aria-labelledby="wizard-title">
+        <div class="wizard-chrome">
+          <div class="wizard-title-row">
+            <span class="wizard-kicker" id="wizard-kicker">Mission log</span>
+            <h2 class="wizard-title" id="wizard-title">—</h2>
           </div>
-          <div class="wizard-stage" id="wizard-stage">
-            <!-- slides injected by galaxy.js -->
-          </div>
-          <div class="wizard-footer">
-            <button class="holo-btn small" type="button" id="wizard-prev">◂ PREV</button>
-            <div class="wizard-dots" id="wizard-dots" role="tablist" aria-label="Slides"></div>
-            <button class="holo-btn small" type="button" id="wizard-next">NEXT ▸</button>
-          </div>
-          <div class="wizard-counter" id="wizard-counter">01 / 01</div>
+          <button class="icon-btn" type="button" id="wizard-close" aria-label="Close mission log">
+            <svg viewBox="0 0 16 16"><path d="m4 4 8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+          </button>
         </div>
-      </div>
-
-      <!-- QUICK JUMP -->
-      <div class="constellation-nav" id="constellation-nav">
-        <span class="cn-label">QUICK JUMP</span>
-        <div class="cn-grid" id="cn-grid"></div>
-        <div class="cn-dossier">
-          <a class="holo-btn small primary" href="assets/documents/CV_KaiHongOoi.pdf" download="CV_KaiHongOoi.pdf">⤓ CV (PDF)</a>
-          <a class="holo-btn small ghost" href="https://www.linkedin.com/in/mk-990801" target="_blank" rel="noreferrer">LINKEDIN ↗</a>
-          <a class="holo-btn small ghost" href="https://github.com/mansonmyr" target="_blank" rel="noreferrer">GITHUB ↗</a>
-          <button class="holo-btn small ghost" type="button" id="email-open-btn">✉ EMAIL</button>
+        <div class="wizard-stage" id="wizard-stage">
+          <!-- slides injected by galaxy.js -->
         </div>
-        <div class="email-panel" id="email-panel" hidden>
-          <div class="email-copy-row"><input id="contact-email" type="text" value="mansonooi@yahoo.com" readonly spellcheck="false" autocomplete="off"><button type="button" class="holo-btn small" id="email-copy">COPY</button></div>
-          <p id="email-copy-status" role="status" aria-live="polite">mansonooi@yahoo.com</p>
-        </div>
-        <div class="contact-meta-inline">
-          <span>MALAYSIA · EN · 中文 · BM · 粤 · 한국어(BEGINNER)</span>
+        <div class="wizard-footer">
+          <button class="dock-chip" type="button" id="wizard-prev">
+            <svg viewBox="0 0 16 16"><path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span>Prev</span>
+          </button>
+          <div class="wizard-dots" id="wizard-dots" role="tablist" aria-label="Slides"></div>
+          <button class="dock-chip" type="button" id="wizard-next">
+            <span>Next</span>
+            <svg viewBox="0 0 16 16"><path d="m6 3 5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
         </div>
       </div>
     </div>
-  </main>
+  </div>
 
-  <script src="galaxy.js?v=16" type="module"></script>
+  <script src="galaxy.js?v=19" type="module"></script>
 </body>
 </html>
