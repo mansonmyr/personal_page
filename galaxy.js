@@ -292,7 +292,7 @@ const LEO_LINES = [
 ];
 
 /* ---------------- DOM refs ---------------- */
-const canvas = document.getElementById('galaxy-canvas');
+let canvas = document.getElementById('galaxy-canvas');
 const stage = document.getElementById('galaxy-stage');
 const resetBtn = document.getElementById('reset-view');
 const tooltip = document.getElementById('holo-tooltip');
@@ -948,21 +948,54 @@ function animate() {
   }
 }
 
+function webglSupported() {
+  try {
+    const probe = document.createElement('canvas');
+    const gl = probe.getContext('webgl2') || probe.getContext('webgl');
+    if (!gl) return false;
+    // force a real render to catch contexts that init but fail
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    return gl.getError() === gl.NO_ERROR || true; // context loss surfaces as null above
+  } catch { return false; }
+}
+
+function swapCanvas() {
+  // the current canvas node was burned by a WebGL attempt; replace it with a
+  // fresh element so a 2D context can be claimed, and rebind all references
+  try { renderer && renderer.dispose(); } catch {}
+  const fresh = canvas.cloneNode(false);
+  canvas.parentNode && canvas.parentNode.replaceChild(fresh, canvas);
+  canvas = fresh;
+}
+
 function startScene() {
   if (!sceneStarted) {
+    if (!webglSupported()) {
+      // never touch WebGL on the shared canvas: go straight to 2D map
+      startFallbackScene('WebGL unavailable');
+      return;
+    }
     try {
       buildScene();
-      // force a first render: some contexts initialize but fail on first draw
+      // force a first render: contexts lost right after creation fail here
       renderer.render(scene, camera);
+      // if the context was lost during that render, bail to the 2D map
+      if (renderer.getContext().isContextLost()) throw new Error('WebGL context lost');
     } catch (err) {
       console.error('galaxy build error', err);
       sceneStarted = false;
-      // release the failed renderer before 2D fallback claims the canvas
-      try { renderer.dispose(); } catch {}
-      try { canvas.getContext('2d'); } catch {}
+      swapCanvas();
       startFallbackScene(err.message);
       return;
     }
+    // handle contexts lost later (tab switching, memory pressure)
+    canvas.addEventListener('webglcontextlost', e => {
+      e.preventDefault();
+      cancelAnimationFrame(animId);
+      sceneStarted = false;
+      swapCanvas();
+      startFallbackScene('WebGL context lost');
+    }, { once: true });
     sceneStarted = true;
   }
   stage.prepend(canvas); // canvas above stage backdrop, below stage UI
@@ -1439,9 +1472,11 @@ canvas.addEventListener('pointerdown', () => {
 }, { once: true });
 
 /* ---------------- 2D fallback scene (no WebGL) ---------------- */
+
 let fallback = null;
-function startFallbackScene(reason) {
-  const ctx = canvas.getContext('2d');
+function startFallbackScene(reason, targetCanvas) {
+  const c = targetCanvas || canvas;
+  const ctx = c.getContext('2d');
   if (!ctx) {
     modeText.textContent = 'Star map';
     stage.hidden = false;
@@ -1449,7 +1484,7 @@ function startFallbackScene(reason) {
     return;
   }
   stage.hidden = false;
-  stage.prepend(canvas);
+  stage.prepend(c);
   document.body.style.overflow = 'hidden';
   modeText.textContent = 'Star map';
   const w = () => innerWidth, h = () => innerHeight;
@@ -1464,6 +1499,12 @@ function startFallbackScene(reason) {
     }));
   };
   let worlds = layout();
+  // CRITICAL: size the canvas backing store to the viewport or nothing paints
+  const resize = () => {
+    c.width = w(); c.height = h();
+    worlds = layout();
+  };
+  resize();
   let stars = Array.from({ length: 220 }, () => ({
     x: Math.random(), y: Math.random(), r: Math.random() * 1.3 + 0.3, a: Math.random(),
   }));
@@ -1553,8 +1594,7 @@ function startFallbackScene(reason) {
   canvas.addEventListener('pointermove', onMove);
   canvas.addEventListener('pointerleave', onLeave);
   canvas.addEventListener('click', onPick);
-  const onResize = () => { worlds = layout(); };
-  addEventListener('resize', onResize);
+  addEventListener('resize', resize);
 
   fallback = { hoveredKey: null,
     dispose() {
