@@ -552,6 +552,11 @@ function buildScene() {
 
   raycaster = new THREE.Raycaster();
   pointer = new THREE.Vector2(-10, -10);
+  // traveller ship starts near Regulus
+  ship = buildShip();
+  ship.position.set(2.2, -1.8, 2.2);
+  ship.lookAt(0, 0, 0);
+  scene.add(ship);
   addEventListener('resize', onResize);
   onResize();
 }
@@ -687,6 +692,92 @@ function disposeHudPanels() {
 /* --- focus (camera fly-in) --- */
 function easeInOut(t) { return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }
 
+
+/* ---------------- Traveller ship (detailed mini ship) ---------------- */
+let ship = null, shipTrail = null, travel = null;
+
+function buildShip() {
+  const g = new THREE.Group();
+  const hullMat = new THREE.MeshStandardMaterial({ color: 0xe8f4ff, roughness: 0.25, metalness: 0.75, emissive: 0x88a8d8, emissiveIntensity: 0.25 });
+  const accentMat = new THREE.MeshStandardMaterial({ color: 0xa795ff, roughness: 0.3, metalness: 0.6, emissive: 0xa795ff, emissiveIntensity: 0.5 });
+  const glowMat = new THREE.MeshBasicMaterial({ color: 0xa8e6ff, transparent: true, opacity: 0.85 });
+
+  // fuselage: elongated dart
+  const hull = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.7, 20), hullMat);
+  hull.rotation.x = Math.PI / 2; // point along -z (forward)
+  g.add(hull);
+  // rear body
+  const rear = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.1, 0.32, 16), hullMat);
+  rear.rotation.x = Math.PI / 2;
+  rear.position.z = 0.48;
+  g.add(rear);
+  // cockpit canopy
+  const canopy = new THREE.Mesh(new THREE.SphereGeometry(0.09, 16, 16, 0, Math.PI * 2, 0, Math.PI / 2), accentMat);
+  canopy.position.set(0, 0.08, 0.02);
+  canopy.scale.set(1, 0.75, 1.6);
+  g.add(canopy);
+  // wings
+  const wingGeo = new THREE.BoxGeometry(0.55, 0.03, 0.28);
+  const wingL = new THREE.Mesh(wingGeo, accentMat); wingL.position.set(-0.33, -0.02, 0.28); wingL.rotation.y = 0.18; g.add(wingL);
+  const wingR = new THREE.Mesh(wingGeo, accentMat); wingR.position.set(0.33, -0.02, 0.28); wingR.rotation.y = -0.18; g.add(wingR);
+  // wingtip lights
+  const tipL = new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 8), new THREE.MeshBasicMaterial({ color: 0xffc7ec }));
+  tipL.position.set(-0.58, -0.02, 0.3); g.add(tipL);
+  const tipR = new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 8), new THREE.MeshBasicMaterial({ color: 0xa8e6ff }));
+  tipR.position.set(0.58, -0.02, 0.3); g.add(tipR);
+  // twin engines
+  const engGeo = new THREE.CylinderGeometry(0.055, 0.07, 0.3, 12);
+  const engL = new THREE.Mesh(engGeo, hullMat); engL.rotation.x = Math.PI / 2; engL.position.set(-0.12, 0, 0.55); g.add(engL);
+  const engR = new THREE.Mesh(engGeo, hullMat); engR.rotation.x = Math.PI / 2; engR.position.set(0.12, 0, 0.55); g.add(engR);
+  // engine glows
+  const egL = new THREE.Mesh(new THREE.SphereGeometry(0.06, 10, 10), glowMat); egL.position.set(-0.12, 0, 0.74); g.add(egL);
+  const egR = new THREE.Mesh(new THREE.SphereGeometry(0.06, 10, 10), glowMat); egR.position.set(0.12, 0, 0.74); g.add(egR);
+  g.userData.engGlows = [egL, egR];
+
+  // engine trail (fading ribbon of sprites)
+  shipTrail = [];
+  const trailGroup = new THREE.Group();
+  g.add(trailGroup);
+  g.userData.trailGroup = trailGroup;
+
+  g.scale.setScalar(0.9);
+  return g;
+}
+
+function shipArrive(obj) {
+  // park near the star, then trigger focus
+  const planetPos = obj.group.position.clone();
+  const approach = planetPos.clone().add(new THREE.Vector3(1.6, 0.9, 1.6));
+  ship.position.copy(approach);
+  ship.lookAt(planetPos);
+  focusPlanet(obj);
+}
+
+function travelTo(obj) {
+  if (!ship || !obj) return;
+  const from = ship.position.clone();
+  const to = obj.group.position.clone().add(new THREE.Vector3(1.4, 0.8, 1.4));
+  const mid = from.clone().lerp(to, 0.5);
+  // arc the path gently outward from constellation center
+  const center = new THREE.Vector3(0, 0.5, 0);
+  mid.sub(center).multiplyScalar(1.25).add(center);
+  mid.y += 1.2;
+  travel = {
+    t: 0, dur: reducedMotion ? 0.01 : 1.5,
+    curve: new THREE.QuadraticBezierCurve3(from, mid, to),
+    target: obj,
+  };
+  // camera follows the ship loosely
+  fly = {
+    t: 0, dur: reducedMotion ? 0.01 : 1.7,
+    fromPos: camera.position.clone(),
+    fromTarget: controls.target.clone(),
+    toPos: to.clone().add(new THREE.Vector3(0, 1.4, 3.2)),
+    toTarget: to.clone(),
+    obj: null,
+  };
+}
+
 function focusPlanet(obj) {
   const planetPos = new THREE.Vector3(...obj.p.pos);
   const dir = camera.position.clone().sub(planetPos).normalize();
@@ -744,6 +835,54 @@ function animate() {
     const dt = 0.016;
 
   // camera fly animation
+  if (travel) {
+    travel.t += dt / travel.dur;
+    const k = easeInOut(Math.min(1, travel.t));
+    const prev = ship.position.clone();
+    ship.position.copy(travel.curve.getPoint(k));
+    const dirp = ship.position.clone().sub(prev);
+    if (dirp.lengthSq() > 1e-6) {
+      const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), dirp.normalize());
+      ship.quaternion.slerp(q, 0.2);
+    }
+    // engine glow flicker
+    if (ship.userData.engGlows) {
+      const s = 1 + Math.sin(t * 22) * 0.25;
+      ship.userData.engGlows.forEach(e => e.scale.setScalar(s));
+    }
+    // trail sprites
+    if (!reducedMotion && Math.random() < 0.6 && ship.userData.trailGroup) {
+      const spr = new THREE.Sprite(new THREE.SpriteMaterial({
+        map: makeGlowTexture(), color: 0xa8e6ff, transparent: true,
+        blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.7,
+      }));
+      spr.scale.setScalar(0.28);
+      spr.position.copy(ship.position).add(new THREE.Vector3(0, 0, 0.6).applyQuaternion(ship.quaternion));
+      spr.userData.life = 1;
+      ship.userData.trailGroup.add(spr);
+    }
+    if (ship.userData.trailGroup) {
+      [...ship.userData.trailGroup.children].forEach(spr => {
+        spr.userData.life -= dt * 1.4;
+        spr.material.opacity = Math.max(0, spr.userData.life * 0.6);
+        spr.scale.setScalar(0.28 * (1 + (1 - spr.userData.life) * 1.8));
+        if (spr.userData.life <= 0) { ship.userData.trailGroup.remove(spr); spr.material.dispose(); }
+      });
+    }
+    if (travel.t >= 1) {
+      const arrived = travel.target;
+      travel = null;
+      shipArrive(arrived);
+    }
+  } else if (ship && ship.userData.trailGroup) {
+    [...ship.userData.trailGroup.children].forEach(spr => {
+      spr.userData.life -= dt * 1.4;
+      spr.material.opacity = Math.max(0, spr.userData.life * 0.6);
+      spr.scale.setScalar(0.28 * (1 + (1 - spr.userData.life) * 1.8));
+      if (spr.userData.life <= 0) { ship.userData.trailGroup.remove(spr); spr.material.dispose(); }
+    });
+  }
+
   if (fly) {
     fly.t += dt / fly.dur;
     const k = easeInOut(Math.min(1, fly.t));
@@ -978,9 +1117,9 @@ PLANETS.forEach(p => {
   const b = document.createElement('button');
   b.textContent = p.name;
   b.addEventListener('click', () => {
-    if (sceneStarted && !focus) {
+    if (sceneStarted && ship) {
       const obj = planetMeshes.find(o => o.p.key === p.key);
-      if (obj) { focusPlanet(obj); return; }
+      if (obj) { if (focus && focus !== obj) unfocus(); travelTo(obj); return; }
     }
     openWizard(p.key);
   });
@@ -997,7 +1136,8 @@ function onClick(e) {
   const hits = raycaster.intersectObjects(meshes, false);
   if (hits.length) {
     const obj = planetMeshes.find(o => o.mesh === hits[0].object);
-    focusPlanet(obj);
+    if (focus && focus !== obj) unfocus();
+    travelTo(obj);
   }
 }
 
