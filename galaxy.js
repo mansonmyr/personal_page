@@ -322,12 +322,9 @@ const travelStatus = document.getElementById('travel-status');
 const tsTarget = document.getElementById('ts-target');
 const tsFill = document.getElementById('ts-fill');
 const dockFree = document.getElementById('dock-free');
-const dockFocused = document.getElementById('dock-focused');
 const dockMenu = document.getElementById('dock-menu');
 const menuBtn = document.getElementById('menu-btn');
 const helpOverlay = document.getElementById('help-overlay');
-const focusTitle = document.getElementById('focus-title');
-const focusSub = document.getElementById('focus-sub');
 const modeDot = document.getElementById('mode-dot');
 
 /* focus-controls buttons are injected into index.html markup */
@@ -506,18 +503,18 @@ function buildScene() {
     const group = new THREE.Group();
     // glowing star core
     const core = new THREE.Mesh(
-      new THREE.SphereGeometry(p.radius * 1.6, QUALITY.seg, QUALITY.seg),
-      new THREE.MeshBasicMaterial({ color: 0xffffff })
+      new THREE.SphereGeometry(p.radius * 1.35, QUALITY.seg, QUALITY.seg),
+      new THREE.MeshBasicMaterial({ color: p.color })
     );
     group.add(core);
-    // soft halo sprite — brightness by star magnitude
+    // soft halo sprite — subtle, palette-colored
     const halo = new THREE.Sprite(new THREE.SpriteMaterial({
       map: makeGlowTexture(), color: p.color, transparent: true,
-      blending: THREE.AdditiveBlending, depthWrite: false,
-      opacity: 0.55 + p.star * 0.35,
+      depthWrite: false,
+      opacity: 0.3 + p.star * 0.18,
     }));
-    halo.scale.setScalar(3.8 + p.star * 3.4);
-    halo.userData.baseOp = 0.6 + p.star * 0.35;
+    halo.scale.setScalar(2.2 + p.star * 1.6);
+    halo.userData.baseOp = 0.3 + p.star * 0.18;
     group.add(halo);
     // twinkle cross (diffraction spikes) for the brightest stars
     if (p.star >= 0.75) {
@@ -754,13 +751,14 @@ function buildShip() {
 }
 
 function shipArrive(obj) {
-  // park near the star, then trigger focus
+  // park near the star, then trigger focus + auto-open the dossier
   const planetPos = obj.group.position.clone();
   const approach = planetPos.clone().add(new THREE.Vector3(1.6, 0.9, 1.6));
   ship.position.copy(approach);
   ship.lookAt(planetPos);
   travelStatus.hidden = true;
   focusPlanet(obj);
+  openWizard(obj.p.key);
 }
 
 function travelTo(obj) {
@@ -802,7 +800,6 @@ function setMode(mode) {
   else if (mode === 'docked') { hudMode.classList.add('docked'); modeText.textContent = 'Docked'; }
   else modeText.textContent = 'Free flight';
   dockFree.hidden = mode !== 'free';
-  dockFocused.hidden = mode !== 'docked';
 }
 
 function hideCoach() {
@@ -830,12 +827,8 @@ function focusPlanet(obj) {
   obj.wire.userData.wasOp = obj.wire.material.opacity;
   obj.wire.material.opacity = 0.15;
   obj.mesh.material.opacity = 0.25; obj.mesh.material.transparent = true;
-  spawnHudPanels(obj.p.key);
   // DOM chrome
-  dockFocused.hidden = false;
   dockFree.hidden = true;
-  focusTitle.textContent = obj.p.name;
-  focusSub.textContent = MISSIONS[obj.p.key].label;
   hideTooltip();
   setMode('docked');
   travelStatus.hidden = true;
@@ -857,7 +850,6 @@ function unfocus() {
   if (focusObjWire) { focusObjWire.material.opacity = focusObjWire.userData.wasOp ?? 0.7; focusObjWire = null; }
   focus = null;
   disposeHudPanels();
-  dockFocused.hidden = true;
   dockFree.hidden = false;
   controls.autoRotate = !reducedMotion;
   setMode('free');
@@ -937,7 +929,7 @@ function animate() {
   if (!reducedMotion) {
     planetMeshes.forEach(o => {
       o.mesh.rotation.y = t * 0.22 + o.phase;
-      o.wire.scale.setScalar((3.8 + o.p.star * 3.4) * (1 + Math.sin(t * 1.6 + o.phase * 3) * 0.08));
+      o.wire.scale.setScalar((2.2 + o.p.star * 1.6) * (1 + Math.sin(t * 1.6 + o.phase * 3) * 0.08));
       if (o !== focus) o.group.position.y = o.baseY + Math.sin(t * 0.7 + o.phase) * 0.22;
     });
     if (starField) starField.rotation.y = t * 0.008;
@@ -954,33 +946,7 @@ function animate() {
         part.scale.setScalar(Math.max(0.001, pop.finalScale * spring * overshoot));
         part.position.y = (part.userData.baseY ?? (part.userData.baseY = part.position.y)) * spring;
       });
-      // HUD carousel: slide + face camera
-      const camRight = new THREE.Vector3(), camUp = new THREE.Vector3(), camDir = new THREE.Vector3();
-      camera.getWorldDirection(camDir);
-      camRight.crossVectors(camDir, camera.up).normalize();
-      camUp.copy(camera.up);
-      const spacing = PANEL_W * 0.62 + 0.5;
-      hudPanels.forEach((panel, i) => {
-        const off = (i - hudCurrent);
-        panel.position.copy(focus.group.position)
-          .add(camRight.clone().multiplyScalar(off * spacing))
-          .add(camDir.clone().multiplyScalar(-Math.abs(off) * 0.9))
-          .add(camUp.clone().multiplyScalar(-Math.sin(t * 0.9 + i) * 0.05));
-        panel.lookAt(camera.position);
-        const targetOp = Math.abs(off) < 0.5 ? 1 : Math.max(0.25, 0.9 - Math.abs(off) * 0.3);
-        panel.material.opacity += (targetOp - panel.material.opacity) * 0.12;
-      });
     }
-  } else if (focus) {
-    // reduced motion: instant panels
-    const camRight = new THREE.Vector3(), camDir = new THREE.Vector3();
-    camera.getWorldDirection(camDir);
-    camRight.crossVectors(camDir, camera.up).normalize();
-    hudPanels.forEach((panel, i) => {
-      panel.position.copy(focus.group.position).add(camRight.multiplyScalar((i - hudCurrent) * (PANEL_W * 0.62 + 0.5)));
-      panel.lookAt(camera.position);
-      panel.material.opacity = Math.abs(i - hudCurrent) < 0.5 ? 1 : 0.25;
-    });
   }
   controls.update();
   renderer.render(scene, camera);
@@ -1041,8 +1007,8 @@ function checkHover() {
       hideTooltip();
       hovered = obj;
       const m = MISSIONS[obj.p.key];
-      tooltipTag.textContent = `${m.label} · ${obj.p.name}`;
-      tooltipBody.innerHTML = m.hover;
+      tooltipTag.textContent = m.label;
+      tooltipBody.innerHTML = `<b>${obj.p.name}</b>`;
       tooltip.hidden = false;
       renderer.domElement.style.cursor = 'pointer';
     }
@@ -1142,8 +1108,6 @@ addEventListener('keydown', e => {
   }
   if (focus) {
     if (e.key === 'Escape') unfocus();
-    if (e.key === 'ArrowRight') hudCurrent = Math.min(hudPanels.length - 1, hudCurrent + 1);
-    if (e.key === 'ArrowLeft') hudCurrent = Math.max(0, hudCurrent - 1);
   }
 });
 
@@ -1177,10 +1141,6 @@ function onClick(e) {
 }
 
 /* ---------------- Focus-mode DOM controls ---------------- */
-document.getElementById('focus-prev').addEventListener('click', () => { hudCurrent = Math.max(0, hudCurrent - 1); });
-document.getElementById('focus-next').addEventListener('click', () => { hudCurrent = Math.min(hudPanels.length - 1, hudCurrent + 1); });
-document.getElementById('focus-dossier').addEventListener('click', () => { if (focus) openWizard(focus.p.key); });
-document.getElementById('focus-back').addEventListener('click', unfocus);
 
 /* ---------------- Wire up buttons ---------------- */
 
@@ -1398,8 +1358,8 @@ function startFallbackScene(reason) {
     fallback.hoveredKey = hit ? hit.key : null;
     if (hit) {
       const m = MISSIONS[hit.key];
-      tooltipTag.textContent = `${m.label} · ${hit.name}`;
-      tooltipBody.innerHTML = m.hover;
+      tooltipTag.textContent = m.label;
+      tooltipBody.innerHTML = `<b>${hit.name}</b>`;
       tooltip.hidden = false;
       tooltip.style.left = Math.max(140, Math.min(innerWidth - 140, hit.x)) + 'px';
       tooltip.style.top = Math.max(120, hit.y - hit.r - 24) + 'px';
