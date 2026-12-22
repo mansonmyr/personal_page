@@ -253,11 +253,6 @@ const MISSIONS = {
         </ul>
         <p><i>Click a certificate below to view it inside this window.</i></p>`,
         tags: ['Stanford', 'Google', 'IBM', 'CITI'],
-        links: [
-          { t: '◎ Code in Place — Stanford', u: 'assets/certificates/code-in-place.png', local: true },
-          { t: '◎ Python for ML & DS — Udemy', u: 'assets/certificates/udemy-python-ml.png', local: true },
-          { t: '◎ M1 in SQL — TalentLabs', u: 'https://www.talentlabs.org/certificate/4_pXTTysTZOiuXL4d-5rlw', embed: true },
-        ],
       },
     ],
   },
