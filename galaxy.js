@@ -1879,6 +1879,11 @@ PLANETS.forEach(p => {
   });
   cnGrid.appendChild(b);
 });
+// Voices chip (testimonials)
+const voicesChip = document.createElement('button');
+voicesChip.textContent = 'Voices · ★';
+voicesChip.addEventListener('click', () => openVoicesWizard());
+cnGrid.appendChild(voicesChip);
 
 /* ---------------- Canvas interactions ---------------- */
 function onClick(e) {
