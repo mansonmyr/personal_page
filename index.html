@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Exo+2:ital,wght@0,300;0,400;0,600;0,700;1,300&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="galaxy.css?v=2">
+  <link rel="stylesheet" href="galaxy.css?v=3">
 </head>
 <body>
   <canvas id="galaxy-canvas" aria-hidden="true"></canvas>
@@ -62,7 +62,21 @@
       <div class="stage-title">PERSONAL GALAXY · SELECT A PLANET</div>
       <button class="holo-btn small" type="button" id="reset-view">⟲ RESET VIEW</button>
     </div>
-    <div class="stage-hint" id="stage-hint">DRAG TO ORBIT · SCROLL TO ZOOM · HOVER FOR INTEL · CLICK A PLANET TO OPEN ITS MISSION LOG</div>
+    <div class="stage-hint" id="stage-hint">DRAG TO ORBIT · SCROLL TO ZOOM · HOVER FOR INTEL · CLICK A PLANET — ITS STATION WILL POP UP</div>
+
+    <!-- FOCUS MODE: in-scene station dashboard controls -->
+    <div class="focus-controls" id="focus-controls" hidden>
+      <div class="focus-info">
+        <span class="focus-kicker" id="focus-sub">—</span>
+        <strong class="focus-name" id="focus-title">—</strong>
+      </div>
+      <div class="focus-actions">
+        <button class="holo-btn small" type="button" id="focus-prev">◂ PANEL</button>
+        <button class="holo-btn small primary" type="button" id="focus-dossier">OPEN FULL DOSSIER ▸</button>
+        <button class="holo-btn small" type="button" id="focus-next">PANEL ▸</button>
+        <button class="holo-btn small" type="button" id="focus-back">⟵ BACK TO ORBIT</button>
+      </div>
+    </div>
 
     <!-- HOLOGRAM TOOLTIP -->
     <div class="holo-tooltip" id="holo-tooltip" hidden>
@@ -350,6 +364,6 @@
     window.addEventListener('error', e => { document.title = 'ERR: ' + (e.message || 'load-error'); }, true);
     window.addEventListener('unhandledrejection', e => { document.title = 'REJ: ' + (e.reason && e.reason.message || e.reason); });
   </script>
-  <script src="galaxy.js?v=5" type="module"></script>
+  <script src="galaxy.js?v=6" type="module"></script>
 </body>
 </html>

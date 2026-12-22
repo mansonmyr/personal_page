@@ -166,7 +166,7 @@ main { position: relative; z-index: 10; }
   color: var(--holo); text-shadow: 0 0 14px rgba(110, 231, 255, .6);
 }
 .stage-hint {
-  position: absolute; bottom: 118px; left: 50%; transform: translateX(-50%);
+  position: absolute; bottom: 158px; left: 50%; transform: translateX(-50%);
   font-family: var(--font-mono); font-size: 10.5px; letter-spacing: 2px;
   color: var(--ink-dim); white-space: nowrap; z-index: 5;
   border: 1px solid rgba(110, 231, 255, .2); border-radius: 999px;
@@ -270,6 +270,21 @@ main { position: relative; z-index: 10; }
   position: absolute; top: 20px; right: 60px;
   font-family: var(--font-mono); font-size: 10px; letter-spacing: 2px; color: var(--ink-dim);
 }
+
+/* ---------- Focus mode (station dashboard) ---------- */
+.focus-controls {
+  position: absolute; bottom: 74px; left: 50%; transform: translateX(-50%);
+  z-index: 8; display: flex; flex-direction: column; align-items: center; gap: 10px;
+  background: var(--panel); backdrop-filter: blur(10px);
+  border: 1px solid var(--panel-border); border-radius: 14px;
+  padding: 14px 22px;
+  box-shadow: 0 0 34px var(--panel-glow);
+  max-width: 94vw;
+}
+.focus-info { text-align: center; }
+.focus-kicker { font-family: var(--font-mono); font-size: 9px; letter-spacing: 3px; color: var(--magenta); display: block; }
+.focus-name { font-family: var(--font-display); font-size: 16px; color: var(--holo); text-shadow: 0 0 12px rgba(110,231,255,.6); }
+.focus-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
 
 /* ---------- Constellation quick-jump (mobile + desktop) ---------- */
 .constellation-nav {

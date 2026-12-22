@@ -1,12 +1,15 @@
 /* ============================================================
-   OOI KAI HONG — INTERGALACTIC CV · galaxy.js
-   Three.js personal galaxy: hoverable/clickable planets,
-   holographic tooltips, multi-slide mission-log wizard.
+   OOI KAI HONG — INTERGALACTIC CV · galaxy.js  (v2 premium)
+   Full 3D world: pop-up book stations rising from planets,
+   camera fly-in focus mode, in-scene 3D HUD dashboard panels,
+   holographic tooltip intel, multi-slide mission-log wizard.
    ============================================================ */
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const isMobile = matchMedia('(pointer: coarse)').matches || innerWidth < 768;
+const QUALITY = isMobile ? { stars: 1400, seg: 32 } : { stars: 2800, seg: 48 };
 
 /* ---------------- Mission data (from Master CV 2026) ---------------- */
 const MISSIONS = {
@@ -39,7 +42,7 @@ const MISSIONS = {
         h: 'Languages & base',
         meta: 'PERSONNEL FILE',
         body: `<p><b>Languages:</b> English (IELTS 7.0, 2026) · Mandarin · Malay · Cantonese · Korean (beginner).</p>
-        <p><b>Base:</b> Malaysia, Earth, Sol System. 🌏</p>
+        <p><b>Base:</b> Malaysia, Earth, Sol System.</p>
         <p>Open to opportunities connecting biomedical research, quantitative imaging, AI, scientific software, clinical research, or applied technical problem-solving.</p>`,
         tags: ['English', '中文', 'Malay', 'Cantonese', '한국어'],
       },
@@ -134,11 +137,11 @@ const MISSIONS = {
   research: {
     label: 'RESEARCH ARCHIVE', title: 'Publications · Research',
     planetName: 'Publishing Nebula',
-    hover: '<b>Publications</b><br>9 journal articles + 1 Springer book chapter. Click a DOI on the page below.',
+    hover: '<b>Publications</b><br>9 journal articles + 1 Springer book chapter. Full DOI list in the dossier.',
     slides: [
       {
         h: '2026 publications',
-        meta: '9 JOURNAL ARTICLES + 1 BOOK CHAPTER (FULL RECORD BELOW ON PAGE)',
+        meta: '9 JOURNAL ARTICLES + 1 BOOK CHAPTER',
         body: `<ul>
         <li><b>BMJ Innovations</b> — Tele-nursing in postnatal & maternal-child healthcare: scoping review (Ooi et al.). <a href="https://doi.org/10.1136/bmjinnov-2026-001623" target="_blank" rel="noreferrer">DOI ↗</a></li>
         <li><b>Discover Global Society</b> — Umbrella review of ethical challenges in clinical trials in LMICs. <a href="https://doi.org/10.1007/s44282-026-00580-7" target="_blank" rel="noreferrer">DOI ↗</a></li>
@@ -264,13 +267,13 @@ const MISSIONS = {
 };
 
 const PLANETS = [
-  { key: 'about',      name: 'OKH Prime',        color: 0x7c5cff, radius: 1.55, pos: [0, 0.2, 0],           ring: false },
-  { key: 'experience', name: 'HKUST Station',    color: 0x6ee7ff, radius: 1.0,  pos: [-5.5, 1.2, -2.5],     ring: false },
-  { key: 'projects',   name: 'OrganelleScope',   color: 0x6ee7a0, radius: 1.15, pos: [5.6, -0.8, -1.5],     ring: true },
-  { key: 'research',   name: 'Publishing Nebula',color: 0xf0a6ff, radius: 1.05, pos: [-4.2, -2.2, 3.0],     ring: false },
-  { key: 'education',  name: 'Monash Academy',   color: 0xffc46e, radius: 0.9,  pos: [4.3, 2.4, 2.8],       ring: true },
-  { key: 'skills',     name: 'Instrument Ring',  color: 0xa78bfa, radius: 0.8,  pos: [-1.8, 3.0, -5.0],     ring: false },
-  { key: 'contact',    name: 'Beacon',           color: 0xff8fb0, radius: 0.75, pos: [1.6, -3.2, 4.6],      ring: false },
+  { key: 'about',      name: 'OKH Prime',         color: 0x7c5cff, radius: 1.55, pos: [0, 0.2, 0],       ring: false, station: 'home' },
+  { key: 'experience', name: 'HKUST Station',     color: 0x6ee7ff, radius: 1.0,  pos: [-5.5, 1.2, -2.5], ring: false, station: 'station' },
+  { key: 'projects',   name: 'OrganelleScope',    color: 0x6ee7a0, radius: 1.15, pos: [5.6, -0.8, -1.5], ring: true,  station: 'observatory' },
+  { key: 'research',   name: 'Publishing Nebula', color: 0xf0a6ff, radius: 1.05, pos: [-4.2, -2.2, 3.0], ring: false, station: 'spire' },
+  { key: 'education',  name: 'Monash Academy',    color: 0xffc46e, radius: 0.9,  pos: [4.3, 2.4, 2.8],   ring: true,  station: 'campus' },
+  { key: 'skills',     name: 'Instrument Ring',   color: 0xa78bfa, radius: 0.8,  pos: [-1.8, 3.0, -5.0], ring: false, station: 'ringstation' },
+  { key: 'contact',    name: 'Beacon',            color: 0xff8fb0, radius: 0.75, pos: [1.6, -3.2, 4.6],  ring: false, station: 'beacon' },
 ];
 
 /* ---------------- DOM refs ---------------- */
@@ -283,7 +286,6 @@ const tooltip = document.getElementById('holo-tooltip');
 const tooltipTag = document.getElementById('tooltip-tag');
 const tooltipBody = document.getElementById('tooltip-body');
 const wizard = document.getElementById('wizard');
-const wizardPanel = wizard.querySelector('.wizard-panel');
 const wizardStage = document.getElementById('wizard-stage');
 const wizardDots = document.getElementById('wizard-dots');
 const wizardTitle = document.getElementById('wizard-title');
@@ -292,111 +294,27 @@ const wizardCounter = document.getElementById('wizard-counter');
 const cnGrid = document.getElementById('cn-grid');
 const hint = document.getElementById('stage-hint');
 const hudClock = document.getElementById('hud-clock');
+const focusControls = document.getElementById('focus-controls');
+const focusTitle = document.getElementById('focus-title');
+const focusSub = document.getElementById('focus-sub');
 
-/* ---------------- Clock ---------------- */
+/* focus-controls buttons are injected into index.html markup */
 setInterval(() => {
-  const d = new Date();
-  hudClock.textContent = d.toUTCString().slice(17, 25) + ' UTC';
+  hudClock.textContent = new Date().toUTCString().slice(17, 25) + ' UTC';
 }, 1000);
 
 /* ---------------- Three.js scene ---------------- */
 let renderer, scene, camera, controls, raycaster, pointer;
 let planetMeshes = [], starField, hovered = null;
 let sceneStarted = false, animId = null;
+let focus = null;            // focused planet object or null
+let fly = null;              // {t, dur, fromPos, fromTarget, toPos, toTarget, onDone}
+let hudPanels = [];          // carousel of in-scene HUD panels
+let hudCurrent = 0;          // carousel index (float, animated)
+let stationPop = 0;          // 0..1 pop-up book progress for focused station
 const clock = new THREE.Clock();
 
-function buildScene() {
-  renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-  scene = new THREE.Scene();
-  scene.fog = new THREE.FogExp2(0x050510, 0.02);
-  camera = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, 0.1, 300);
-  camera.position.set(0, 4, 15);
-
-  controls = new OrbitControls(camera, renderer.domElement);
-  controls.enableDamping = true;
-  controls.dampingFactor = 0.06;
-  controls.minDistance = 6;
-  controls.maxDistance = 45;
-  controls.autoRotate = !reducedMotion;
-  controls.autoRotateSpeed = 0.6;
-
-  scene.add(new THREE.AmbientLight(0x8888ff, 0.7));
-  const sun = new THREE.PointLight(0xffffff, 2.2, 80); sun.position.set(8, 12, 10); scene.add(sun);
-  const rim = new THREE.PointLight(0x6ee7ff, 1.4, 60); rim.position.set(-10, -6, -8); scene.add(rim);
-
-  // Starfield
-  const starGeo = new THREE.BufferGeometry();
-  const starCount = 2600;
-  const pos = new Float32Array(starCount * 3);
-  for (let i = 0; i < starCount; i++) {
-    const r = 40 + Math.random() * 90;
-    const th = Math.random() * Math.PI * 2, ph = Math.acos(2 * Math.random() - 1);
-    pos[i * 3] = r * Math.sin(ph) * Math.cos(th);
-    pos[i * 3 + 1] = r * Math.sin(ph) * Math.sin(th) * 0.6;
-    pos[i * 3 + 2] = r * Math.cos(ph);
-  }
-  starGeo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  starField = new THREE.Points(starGeo, new THREE.PointsMaterial({
-    color: 0xbfd8ff, size: 0.35, sizeAttenuation: true,
-    transparent: true, opacity: 0.85,
-    map: makeGlowTexture(), depthWrite: false, blending: THREE.AdditiveBlending,
-  }));
-  scene.add(starField);
-
-  // Central glow star (home world)
-  const homeGlow = new THREE.Sprite(new THREE.SpriteMaterial({
-    map: makeGlowTexture(), color: 0x7c5cff, transparent: true,
-    blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.9,
-  }));
-  homeGlow.scale.set(9, 9, 1);
-  homeGlow.position.set(...PLANETS[0].pos);
-  scene.add(homeGlow);
-
-  // Planets
-  planetMeshes = [];
-  PLANETS.forEach(p => {
-    const group = new THREE.Group();
-    const mat = new THREE.MeshStandardMaterial({
-      color: p.color, roughness: 0.4, metalness: 0.25,
-      emissive: p.color, emissiveIntensity: 0.35,
-    });
-    const mesh = new THREE.Mesh(new THREE.SphereGeometry(p.radius, 48, 48), mat);
-    group.add(mesh);
-    // holo wireframe shell
-    const wire = new THREE.Mesh(
-      new THREE.SphereGeometry(p.radius * 1.22, 24, 24),
-      new THREE.MeshBasicMaterial({ color: p.color, wireframe: true, transparent: true, opacity: 0.14 })
-    );
-    group.add(wire);
-    if (p.ring) {
-      const ring = new THREE.Mesh(
-        new THREE.RingGeometry(p.radius * 1.5, p.radius * 2.1, 64),
-        new THREE.MeshBasicMaterial({ color: p.color, transparent: true, opacity: 0.3, side: THREE.DoubleSide })
-      );
-      ring.rotation.x = Math.PI / 2.4;
-      group.add(ring);
-    }
-    // orbit line
-    const orbit = new THREE.EllipseCurve(0, 0, Math.hypot(p.pos[0], p.pos[2]), Math.hypot(p.pos[0], p.pos[2])).getPoints(90);
-    const orbitGeo = new THREE.BufferGeometry().setFromPoints(orbit.map(v => new THREE.Vector3(v.x, p.pos[1] * 0.15, v.y)));
-    scene.add(new THREE.LineLoop(orbitGeo, new THREE.LineBasicMaterial({ color: p.color, transparent: true, opacity: 0.10 })));
-
-    group.position.set(...p.pos);
-    group.userData = { planet: p };
-    scene.add(group);
-    planetMeshes.push({ group, mesh, wire, p, baseY: p.pos[1], phase: Math.random() * Math.PI * 2 });
-  });
-
-  raycaster = new THREE.Raycaster();
-  pointer = new THREE.Vector2(-10, -10);
-  addEventListener('resize', onResize);
-  onResize();
-}
-
-let glowTex = null;
 function makeGlowTexture() {
-  if (glowTex) return glowTex;
   const c = document.createElement('canvas'); c.width = c.height = 64;
   const ctx = c.getContext('2d');
   const g = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
@@ -404,8 +322,188 @@ function makeGlowTexture() {
   g.addColorStop(0.35, 'rgba(255,255,255,.45)');
   g.addColorStop(1, 'rgba(255,255,255,0)');
   ctx.fillStyle = g; ctx.fillRect(0, 0, 64, 64);
-  glowTex = new THREE.CanvasTexture(c);
-  return glowTex;
+  return new THREE.CanvasTexture(c);
+}
+
+/* --- pop-up book station builders: each part folds up from the surface --- */
+function stationPart(geo, mat, pos, finalScale = 1, popDelay = 0) {
+  const m = new THREE.Mesh(geo, mat);
+  m.position.set(...pos);
+  m.userData.pop = { delay: popDelay, finalScale };
+  return m;
+}
+
+function buildStation(type, color, R) {
+  const g = new THREE.Group();
+  const mat = new THREE.MeshStandardMaterial({ color, roughness: 0.35, metalness: 0.55, emissive: color, emissiveIntensity: 0.28 });
+  const dark = new THREE.MeshStandardMaterial({ color: 0x141a33, roughness: 0.5, metalness: 0.7, emissive: color, emissiveIntensity: 0.10 });
+  const glowMat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.75 });
+  const S = QUALITY.seg;
+
+  const add = (geo, pos, scale = 1, delay = 0, m = mat) => g.add(stationPart(geo, m, pos, scale, delay));
+
+  if (type === 'home') {
+    add(new THREE.TorusGeometry(R * 1.45, R * 0.06, 12, 48), [0, R * 0.25, 0], 1, 0.0);
+    g.children[0].rotation.x = Math.PI / 2.2;
+    add(new THREE.CylinderGeometry(R * 0.10, R * 0.10, R * 0.9, S / 2), [0, R * 0.7, 0], 1, 0.15);
+    add(new THREE.SphereGeometry(R * 0.22, S / 2, S / 2), [0, R * 1.2, 0], 1, 0.3);
+    add(new THREE.BoxGeometry(R * 0.5, R * 0.05, R * 0.16), [R * 0.7, R * 0.45, 0], 1, 0.45, dark);
+    add(new THREE.BoxGeometry(R * 0.5, R * 0.05, R * 0.16), [-R * 0.7, R * 0.45, 0], 1, 0.55, dark);
+  } else if (type === 'station') {
+    // classic orbital research station: ring + central tower + dishes
+    add(new THREE.TorusGeometry(R * 1.7, R * 0.09, 12, 48), [0, R * 0.9, 0], 1, 0.0);
+    g.children[0].rotation.x = Math.PI / 2;
+    add(new THREE.CylinderGeometry(R * 0.13, R * 0.2, R * 1.5, S / 2), [0, R * 0.75, 0], 1, 0.2);
+    add(new THREE.SphereGeometry(R * 0.3, S / 2, S / 2), [0, R * 1.6, 0], 1, 0.45);
+    const dish = new THREE.Group();
+    const dGeo = new THREE.SphereGeometry(R * 0.34, S / 2, S / 4, 0, Math.PI * 2, 0, Math.PI / 3);
+    dish.add(new THREE.Mesh(dGeo, dark));
+    dish.position.set(R * 0.95, R * 1.75, 0);
+    dish.userData.pop = { delay: 0.6, finalScale: 1 };
+    g.add(dish);
+  } else if (type === 'observatory') {
+    // microscopy observatory: dome + tube telescopes
+    add(new THREE.SphereGeometry(R * 0.55, S / 2, S / 2, 0, Math.PI * 2, 0, Math.PI / 2), [0, 0, 0], 1, 0.0, dark);
+    add(new THREE.TorusGeometry(R * 0.55, R * 0.045, 10, 40), [0, 0.01, 0], 1, 0.1);
+    g.children[1].rotation.x = Math.PI / 2;
+    const tube1 = stationPart(new THREE.CylinderGeometry(R * 0.10, R * 0.13, R * 0.9, S / 4), mat, [R * 0.25, R * 0.55, 0], 1, 0.3);
+    tube1.rotation.z = -0.7; g.add(tube1);
+    const tube2 = stationPart(new THREE.CylinderGeometry(R * 0.07, R * 0.10, R * 0.7, S / 4), dark, [-R * 0.3, R * 0.45, 0.1], 1, 0.45);
+    tube2.rotation.z = 0.8; g.add(tube2);
+    add(new THREE.BoxGeometry(R * 1.3, R * 0.05, R * 0.2), [0, R * 0.02, R * 0.75], 1, 0.6, dark);
+  } else if (type === 'spire') {
+    // publishing spire: stacked pages / books rising
+    for (let i = 0; i < 4; i++) {
+      const box = stationPart(
+        new THREE.BoxGeometry(R * (0.85 - i * 0.16), R * 0.14, R * (0.6 - i * 0.1)),
+        i % 2 ? dark : mat,
+        [(i % 2 ? 0.08 : -0.06) * R, R * 0.15 + i * R * 0.3, 0], 1, 0.12 * i
+      );
+      box.rotation.y = i * 0.5;
+      g.add(box);
+    }
+    add(new THREE.ConeGeometry(R * 0.12, R * 0.5, S / 4), [0, R * 1.45, 0], 1, 0.6, glowMat);
+  } else if (type === 'campus') {
+    // academy campus: central hall + colonnade + flag tower
+    add(new THREE.BoxGeometry(R * 1.0, R * 0.35, R * 0.6), [0, R * 0.18, 0], 1, 0.0, dark);
+    add(new THREE.ConeGeometry(R * 0.45, R * 0.35, 4), [0, R * 0.48, 0], 1, 0.15);
+    for (let i = 0; i < 4; i++) {
+      add(new THREE.CylinderGeometry(R * 0.05, R * 0.05, R * 0.4, 8), [-R * 0.6 + i * R * 0.4, R * 0.2, R * 0.5], 1, 0.3 + i * 0.1);
+    }
+    add(new THREE.CylinderGeometry(R * 0.03, R * 0.03, R * 0.8, 6), [R * 0.85, R * 0.4, 0], 1, 0.6);
+    add(new THREE.BoxGeometry(R * 0.22, R * 0.14, R * 0.02), [R * 0.97, R * 0.72, 0], 1, 0.75, glowMat);
+  } else if (type === 'ringstation') {
+    // instrument ring: gyroscopes + tool arms
+    add(new THREE.TorusGeometry(R * 1.2, R * 0.07, 10, 44), [0, R * 0.5, 0], 1, 0.0);
+    g.children[0].rotation.x = Math.PI / 2.6;
+    add(new THREE.TorusGeometry(R * 0.9, R * 0.05, 10, 40), [0, R * 0.9, 0], 1, 0.25);
+    g.children[1].rotation.x = Math.PI / 1.8; g.children[1].rotation.y = 0.6;
+    add(new THREE.SphereGeometry(R * 0.2, S / 2, S / 2), [0, R * 0.7, 0], 1, 0.45);
+  } else if (type === 'beacon') {
+    // comms beacon: antenna + pulsing rings
+    add(new THREE.CylinderGeometry(R * 0.04, R * 0.09, R * 1.4, 6), [0, R * 0.7, 0], 1, 0.0);
+    add(new THREE.SphereGeometry(R * 0.16, S / 2, S / 2), [0, R * 1.45, 0], 1, 0.3, glowMat);
+    add(new THREE.TorusGeometry(R * 0.5, R * 0.02, 8, 36), [0, R * 1.7, 0], 1, 0.5);
+    g.children[2].rotation.x = Math.PI / 2;
+    add(new THREE.TorusGeometry(R * 0.75, R * 0.015, 8, 36), [0, R * 2.0, 0], 1, 0.7);
+    g.children[3].rotation.x = Math.PI / 2;
+  }
+  return g;
+}
+
+function buildScene() {
+  renderer = new THREE.WebGLRenderer({ canvas, antialias: !isMobile, alpha: true });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, isMobile ? 1.5 : 2));
+  scene = new THREE.Scene();
+  scene.fog = new THREE.FogExp2(0x050510, 0.016);
+  camera = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, 0.1, 300);
+  camera.position.set(0, 5, 16);
+
+  controls = new OrbitControls(camera, renderer.domElement);
+  controls.enableDamping = true;
+  controls.dampingFactor = 0.06;
+  controls.minDistance = 6;
+  controls.maxDistance = 45;
+  controls.autoRotate = !reducedMotion;
+  controls.autoRotateSpeed = 0.5;
+
+  scene.add(new THREE.AmbientLight(0x8888ff, 0.65));
+  const sun = new THREE.PointLight(0xffffff, 2.4, 90); sun.position.set(10, 14, 12); scene.add(sun);
+  const rim = new THREE.PointLight(0x6ee7ff, 1.5, 70); rim.position.set(-12, -6, -10); scene.add(rim);
+
+  // Starfield
+  const starGeo = new THREE.BufferGeometry();
+  const starCount = QUALITY.stars;
+  const pos = new Float32Array(starCount * 3);
+  for (let i = 0; i < starCount; i++) {
+    const r = 45 + Math.random() * 90;
+    const th = Math.random() * Math.PI * 2, ph = Math.acos(2 * Math.random() - 1);
+    pos[i * 3] = r * Math.sin(ph) * Math.cos(th);
+    pos[i * 3 + 1] = r * Math.sin(ph) * Math.sin(th) * 0.6;
+    pos[i * 3 + 2] = r * Math.cos(ph);
+  }
+  starGeo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  starField = new THREE.Points(starGeo, new THREE.PointsMaterial({
+    color: 0xbfd8ff, size: 0.35, sizeAttenuation: true, transparent: true, opacity: 0.85,
+    map: makeGlowTexture(), depthWrite: false, blending: THREE.AdditiveBlending,
+  }));
+  scene.add(starField);
+
+  // home glow
+  const homeGlow = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: makeGlowTexture(), color: 0x7c5cff, transparent: true,
+    blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.85,
+  }));
+  homeGlow.scale.set(10, 10, 1);
+  homeGlow.position.set(...PLANETS[0].pos);
+  scene.add(homeGlow);
+
+  // Planets + stations
+  planetMeshes = [];
+  PLANETS.forEach(p => {
+    const group = new THREE.Group();
+    const mat = new THREE.MeshStandardMaterial({
+      color: p.color, roughness: 0.4, metalness: 0.25,
+      emissive: p.color, emissiveIntensity: 0.32,
+    });
+    const mesh = new THREE.Mesh(new THREE.SphereGeometry(p.radius, QUALITY.seg, QUALITY.seg), mat);
+    group.add(mesh);
+    const wire = new THREE.Mesh(
+      new THREE.SphereGeometry(p.radius * 1.22, 20, 20),
+      new THREE.MeshBasicMaterial({ color: p.color, wireframe: true, transparent: true, opacity: 0.12 })
+    );
+    group.add(wire);
+    if (p.ring) {
+      const ring = new THREE.Mesh(
+        new THREE.RingGeometry(p.radius * 1.5, p.radius * 2.1, 56),
+        new THREE.MeshBasicMaterial({ color: p.color, transparent: true, opacity: 0.3, side: THREE.DoubleSide })
+      );
+      ring.rotation.x = Math.PI / 2.4;
+      group.add(ring);
+    }
+    const station = buildStation(p.station, p.color, p.radius);
+    station.scale.set(1, 0.02, 1);           // folded flat into the planet (pop-up book)
+    station.visible = false;
+    group.add(station);
+
+    // orbit line
+    const rr = Math.hypot(p.pos[0], p.pos[2]);
+    if (rr > 0.1) {
+      const orbit = new THREE.EllipseCurve(0, 0, rr, rr).getPoints(90);
+      const orbitGeo = new THREE.BufferGeometry().setFromPoints(orbit.map(v => new THREE.Vector3(v.x, p.pos[1] * 0.15, v.y)));
+      scene.add(new THREE.LineLoop(orbitGeo, new THREE.LineBasicMaterial({ color: p.color, transparent: true, opacity: 0.10 })));
+    }
+
+    group.position.set(...p.pos);
+    group.userData = { planet: p };
+    scene.add(group);
+    planetMeshes.push({ group, mesh, wire, station, p, baseY: p.pos[1], phase: Math.random() * Math.PI * 2 });
+  });
+
+  raycaster = new THREE.Raycaster();
+  pointer = new THREE.Vector2(-10, -10);
+  addEventListener('resize', onResize);
+  onResize();
 }
 
 function onResize() {
@@ -415,20 +513,242 @@ function onResize() {
   renderer.setSize(innerWidth, innerHeight);
 }
 
+/* --- in-scene HUD dashboard panels (canvas-textured planes) --- */
+const PANEL_W = 2.7, PANEL_H = 1.85, PANEL_AR = PANEL_W / PANEL_H;
+
+function htmlToLines(html, maxChars) {
+  const div = document.createElement('div');
+  div.innerHTML = html;
+  const text = (div.textContent || '').replace(/\s+/g, ' ').trim();
+  const words = text.split(' ');
+  const lines = [];
+  let line = '';
+  for (const w of words) {
+    if ((line + ' ' + w).trim().length > maxChars) { lines.push(line.trim()); line = w; }
+    else line += ' ' + w;
+    if (lines.length >= 7) break;
+  }
+  if (line.trim() && lines.length < 7) lines.push(line.trim());
+  return lines;
+}
+
+function drawPanelTexture(slide, mission, idx, total) {
+  const W = 1024, H = Math.round(1024 / PANEL_AR);
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  const x = c.getContext('2d');
+  // glass background
+  const grad = x.createLinearGradient(0, 0, 0, H);
+  grad.addColorStop(0, 'rgba(16,22,52,0.96)');
+  grad.addColorStop(1, 'rgba(8,10,28,0.94)');
+  x.fillStyle = grad;
+  roundRect(x, 0, 0, W, H, 28); x.fill();
+  // holo border
+  x.strokeStyle = 'rgba(110,231,255,0.65)'; x.lineWidth = 3;
+  roundRect(x, 3, 3, W - 6, H - 6, 26); x.stroke();
+  // corner brackets
+  x.strokeStyle = '#6ee7ff'; x.lineWidth = 6;
+  const B = 34, M = 14;
+  [[M, M, 1, 1], [W - M, M, -1, 1], [M, H - M, 1, -1], [W - M, H - M, -1, -1]].forEach(([cx, cy, dx, dy]) => {
+    x.beginPath();
+    x.moveTo(cx + dx * B, cy); x.lineTo(cx, cy); x.lineTo(cx, cy + dy * B);
+    x.stroke();
+  });
+  // header
+  x.fillStyle = '#f0a6ff'; x.font = '600 22px "Space Mono", monospace';
+  x.fillText(mission.label + '  ·  ' + (idx + 1) + '/' + total, 48, 66);
+  x.fillStyle = '#6ee7ff'; x.font = '700 44px "Exo 2", sans-serif';
+  const titleLines = wrap(x, slide.h, W - 96);
+  titleLines.slice(0, 2).forEach((tl, i) => x.fillText(tl, 48, 122 + i * 46));
+  let y = 122 + titleLines.slice(0, 2).length * 46 + 14;
+  x.fillStyle = 'rgba(147,163,200,0.95)'; x.font = '400 21px "Space Mono", monospace';
+  x.fillText(slide.meta, 48, y); y += 40;
+  // body lines
+  const lines = htmlToLines(slide.body, 74);
+  x.fillStyle = '#dfe9ff'; x.font = '300 26px "Exo 2", sans-serif';
+  lines.forEach(l => { x.fillText(l, 48, y); y += 36; });
+  // tags
+  if (slide.tags && y < H - 70) {
+    let tx = 48;
+    x.font = '400 20px "Space Mono", monospace';
+    slide.tags.slice(0, 5).forEach(t => {
+      const wTxt = x.measureText(t).width + 36;
+      if (tx + wTxt > W - 48) return;
+      x.strokeStyle = 'rgba(110,231,255,0.5)'; x.lineWidth = 2;
+      roundRect(x, tx, H - 62, wTxt, 40, 20); x.stroke();
+      x.fillStyle = '#6ee7ff';
+      x.fillText(t, tx + 18, H - 35);
+      tx += wTxt + 14;
+    });
+  }
+  // footer
+  x.fillStyle = 'rgba(147,163,200,0.7)'; x.font = '400 19px "Space Mono", monospace';
+  x.fillText('◂ ▸ BROWSE  ·  FULL DOSSIER: BUTTON BELOW', 48, H - 14);
+  const tex = new THREE.CanvasTexture(c);
+  tex.anisotropy = 4;
+  return tex;
+}
+
+function wrap(x, text, maxW) {
+  const words = String(text).split(' ');
+  const lines = []; let line = '';
+  words.forEach(w => {
+    if (x.measureText(line + ' ' + w).width > maxW) { lines.push(line.trim()); line = w; }
+    else line += ' ' + w;
+  });
+  if (line.trim()) lines.push(line.trim());
+  return lines;
+}
+
+function roundRect(x, a, b, w, h, r) {
+  x.beginPath();
+  x.moveTo(a + r, b);
+  x.arcTo(a + w, b, a + w, b + h, r);
+  x.arcTo(a + w, b + h, a, b + h, r);
+  x.arcTo(a, b + h, a, b, r);
+  x.arcTo(a, b, a + w, b, r);
+  x.closePath();
+}
+
+function spawnHudPanels(planetKey) {
+  disposeHudPanels();
+  const m = MISSIONS[planetKey];
+  const slides = m.slides.slice(0, 5);
+  hudPanels = slides.map((s, i) => {
+    const tex = drawPanelTexture(s, m, i, slides.length);
+    const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false });
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(PANEL_W, PANEL_H), mat);
+    mesh.renderOrder = 10;
+    scene.add(mesh);
+    return mesh;
+  });
+  hudCurrent = 0;
+}
+
+function disposeHudPanels() {
+  hudPanels.forEach(p => {
+    scene.remove(p);
+    p.geometry.dispose();
+    if (p.material.map) p.material.map.dispose();
+    p.material.dispose();
+  });
+  hudPanels = [];
+}
+
+/* --- focus (camera fly-in) --- */
+function easeInOut(t) { return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }
+
+function focusPlanet(obj) {
+  const planetPos = new THREE.Vector3(...obj.p.pos);
+  const dir = camera.position.clone().sub(planetPos).normalize();
+  if (dir.length() < 0.01) dir.set(0, 0.4, 1).normalize();
+  const dist = obj.p.radius * 4.2 + 3.4;
+  fly = {
+    t: 0, dur: reducedMotion ? 0.01 : 1.6,
+    fromPos: camera.position.clone(),
+    fromTarget: controls.target.clone(),
+    toPos: planetPos.clone().add(dir.multiplyScalar(dist)).add(new THREE.Vector3(0, obj.p.radius * 0.7, 0)),
+    toTarget: planetPos.clone(),
+    obj,
+  };
+  focus = obj;
+  controls.autoRotate = false;
+  stationPop = 0;
+  obj.station.visible = true;
+  spawnHudPanels(obj.p.key);
+  // DOM chrome
+  focusControls.hidden = false;
+  focusTitle.textContent = obj.p.name;
+  focusSub.textContent = MISSIONS[obj.p.key].label;
+  hideTooltip();
+  hint.style.opacity = '0.35';
+}
+
+function unfocus() {
+  if (!focus) return;
+  const planetPos = new THREE.Vector3(...focus.p.pos);
+  fly = {
+    t: 0, dur: reducedMotion ? 0.01 : 1.2,
+    fromPos: camera.position.clone(),
+    fromTarget: controls.target.clone(),
+    toPos: new THREE.Vector3(0, 5, 16),
+    toTarget: new THREE.Vector3(0, 0, 0),
+    obj: null,
+  };
+  focus = null;
+  disposeHudPanels();
+  focusControls.hidden = true;
+  controls.autoRotate = !reducedMotion;
+  hint.style.opacity = '';
+}
+
 function animate() {
   animId = requestAnimationFrame(animate);
   const t = clock.getElapsedTime();
+  const dt = Math.min(clock.getDelta ? 0.05 : 0.05, 0.05);
+
+  // camera fly animation
+  if (fly) {
+    fly.t += dt / fly.dur;
+    const k = easeInOut(Math.min(1, fly.t));
+    camera.position.lerpVectors(fly.fromPos, fly.toPos, k);
+    controls.target.lerpVectors(fly.fromTarget, fly.toTarget, k);
+    if (fly.t >= 1) {
+      const done = fly.obj;
+      fly = null;
+      if (!done) controls.enabled = true;
+    }
+    controls.enabled = false;
+  } else {
+    controls.enabled = true;
+  }
+
   if (!reducedMotion) {
     planetMeshes.forEach(o => {
-      o.mesh.rotation.y = t * 0.25 + o.phase;
+      o.mesh.rotation.y = t * 0.22 + o.phase;
       o.wire.rotation.y = -t * 0.1;
-      o.group.position.y = o.baseY + Math.sin(t * 0.7 + o.phase) * 0.25;
+      if (o !== focus) o.group.position.y = o.baseY + Math.sin(t * 0.7 + o.phase) * 0.22;
     });
     if (starField) starField.rotation.y = t * 0.008;
-  }
-  if (hovered && !reducedMotion) {
-    // pulse the hovered planet's wireframe
-    hovered.wire.material.opacity = 0.25 + Math.sin(t * 5) * 0.12;
+    if (hovered) hovered.wire.material.opacity = 0.3 + Math.sin(t * 5) * 0.12;
+    if (focus) {
+      focus.mesh.rotation.y = t * 0.06;
+      // pop-up book: station parts rise with spring easing
+      stationPop = Math.min(1, stationPop + dt * 1.4);
+      focus.station.children.forEach(part => {
+        const pop = part.userData.pop || { delay: 0, finalScale: 1 };
+        const local = Math.max(0, Math.min(1, (stationPop - pop.delay) / (1 - Math.min(pop.delay, 0.8))));
+        const spring = 1 - Math.pow(1 - local, 3);
+        const overshoot = local > 0.85 ? 1 + Math.sin((local - 0.85) / 0.15 * Math.PI) * 0.06 : 1;
+        part.scale.setScalar(Math.max(0.001, pop.finalScale * spring * overshoot));
+        part.position.y = (part.userData.baseY ?? (part.userData.baseY = part.position.y)) * spring;
+      });
+      // HUD carousel: slide + face camera
+      const camRight = new THREE.Vector3(), camUp = new THREE.Vector3(), camDir = new THREE.Vector3();
+      camera.getWorldDirection(camDir);
+      camRight.crossVectors(camDir, camera.up).normalize();
+      camUp.copy(camera.up);
+      const spacing = PANEL_W * 0.62 + 0.5;
+      hudPanels.forEach((panel, i) => {
+        const off = (i - hudCurrent);
+        panel.position.copy(focus.group.position)
+          .add(camRight.clone().multiplyScalar(off * spacing))
+          .add(camDir.clone().multiplyScalar(-Math.abs(off) * 0.9))
+          .add(camUp.clone().multiplyScalar(-Math.sin(t * 0.9 + i) * 0.05));
+        panel.lookAt(camera.position);
+        const targetOp = Math.abs(off) < 0.5 ? 1 : Math.max(0.25, 0.9 - Math.abs(off) * 0.3);
+        panel.material.opacity += (targetOp - panel.material.opacity) * 0.12;
+      });
+    }
+  } else if (focus) {
+    // reduced motion: instant panels
+    const camRight = new THREE.Vector3(), camDir = new THREE.Vector3();
+    camera.getWorldDirection(camDir);
+    camRight.crossVectors(camDir, camera.up).normalize();
+    hudPanels.forEach((panel, i) => {
+      panel.position.copy(focus.group.position).add(camRight.multiplyScalar((i - hudCurrent) * (PANEL_W * 0.62 + 0.5)));
+      panel.lookAt(camera.position);
+      panel.material.opacity = Math.abs(i - hudCurrent) < 0.5 ? 1 : 0.25;
+    });
   }
   controls.update();
   renderer.render(scene, camera);
@@ -450,11 +770,12 @@ function startScene() {
 }
 
 function stopScene() {
+  unfocus();
+  closeWizard();
   stage.hidden = true;
   document.body.style.overflow = '';
   if (animId) cancelAnimationFrame(animId);
   hideTooltip();
-  closeWizard();
 }
 
 /* ---------------- Pointer / hover ---------------- */
@@ -466,12 +787,12 @@ function updatePointer(e) {
 
 function hideTooltip() {
   tooltip.hidden = true;
-  if (hovered) { hovered.wire.material.opacity = 0.14; hovered = null; }
+  if (hovered) { hovered.wire.material.opacity = 0.12; hovered = null; }
   if (renderer) renderer.domElement.style.cursor = 'grab';
 }
 
 function checkHover() {
-  if (stage.hidden || !sceneStarted) return;
+  if (stage.hidden || !sceneStarted || focus) return;
   raycaster.setFromCamera(pointer, camera);
   const meshes = planetMeshes.map(o => o.mesh);
   const hits = raycaster.intersectObjects(meshes, false);
@@ -486,7 +807,6 @@ function checkHover() {
       tooltip.hidden = false;
       renderer.domElement.style.cursor = 'pointer';
     }
-    // position tooltip above the planet's screen position
     const v = obj.group.position.clone().project(camera);
     const sx = (v.x * 0.5 + 0.5) * innerWidth;
     const sy = (-v.y * 0.5 + 0.5) * innerHeight;
@@ -497,7 +817,7 @@ function checkHover() {
   }
 }
 
-/* ---------------- Wizard ---------------- */
+/* ---------------- Wizard (full dossier flipper) ---------------- */
 let slides = [], current = 0;
 
 function openWizard(key) {
@@ -527,26 +847,13 @@ function openWizard(key) {
     wizardDots.appendChild(b);
   });
   wizard.hidden = false;
-  positionSlides();
   goToSlide(0);
-}
-
-function positionSlides() {
-  const track = document.getElementById('wizard-track');
-  if (!track) return;
-  const w = wizardStage.clientWidth;
-  [...track.children].forEach((el, i) => {
-    el.style.transform = `rotateY(${i % 2 === 0 ? '' : '-'}${i * 0}deg) translateZ(0)`;
-    el.style.left = `${i * w}px`; el.style.width = `${w}px`;
-  });
-  track.style.width = `${w * slides.length}px`;
 }
 
 function goToSlide(i) {
   current = Math.max(0, Math.min(slides.length - 1, i));
   const track = document.getElementById('wizard-track');
   const w = wizardStage.clientWidth;
-  // 3D flip: rotate track like turning pages
   track.style.transform = `translateX(${-current * w}px) rotateY(${-current * 4}deg)`;
   [...track.children].forEach((el, j) => {
     el.setAttribute('aria-hidden', j !== current);
@@ -575,40 +882,57 @@ wizardStage.addEventListener('pointerup', e => {
 
 /* keyboard */
 addEventListener('keydown', e => {
-  if (wizard.hidden) return;
-  if (e.key === 'Escape') closeWizard();
-  if (e.key === 'ArrowRight') goToSlide(current + 1);
-  if (e.key === 'ArrowLeft') goToSlide(current - 1);
+  if (!wizard.hidden) {
+    if (e.key === 'Escape') closeWizard();
+    if (e.key === 'ArrowRight') goToSlide(current + 1);
+    if (e.key === 'ArrowLeft') goToSlide(current - 1);
+    return;
+  }
+  if (focus) {
+    if (e.key === 'Escape') unfocus();
+    if (e.key === 'ArrowRight') hudCurrent = Math.min(hudPanels.length - 1, hudCurrent + 1);
+    if (e.key === 'ArrowLeft') hudCurrent = Math.max(0, hudCurrent - 1);
+  }
 });
 
 /* ---------------- Constellation quick-jump ---------------- */
 PLANETS.forEach(p => {
   const b = document.createElement('button');
   b.textContent = p.name;
-  b.addEventListener('click', () => openWizard(p.key));
+  b.addEventListener('click', () => {
+    if (sceneStarted && !focus) {
+      const obj = planetMeshes.find(o => o.p.key === p.key);
+      if (obj) { focusPlanet(obj); return; }
+    }
+    openWizard(p.key);
+  });
   cnGrid.appendChild(b);
 });
 
 /* ---------------- Canvas interactions ---------------- */
-let downPos = null;
 function onClick(e) {
   if (!sceneStarted || stage.hidden) return;
   updatePointer(e);
   raycaster.setFromCamera(pointer, camera);
+  if (focus) return; // clicking while focused: ignore planets (UI buttons handle nav)
   const meshes = planetMeshes.map(o => o.mesh);
   const hits = raycaster.intersectObjects(meshes, false);
   if (hits.length) {
     const obj = planetMeshes.find(o => o.mesh === hits[0].object);
-    openWizard(obj.p.key);
+    focusPlanet(obj);
   }
 }
+
+/* ---------------- Focus-mode DOM controls ---------------- */
+document.getElementById('focus-prev').addEventListener('click', () => { hudCurrent = Math.max(0, hudCurrent - 1); });
+document.getElementById('focus-next').addEventListener('click', () => { hudCurrent = Math.min(hudPanels.length - 1, hudCurrent + 1); });
+document.getElementById('focus-dossier').addEventListener('click', () => { if (focus) openWizard(focus.p.key); });
+document.getElementById('focus-back').addEventListener('click', unfocus);
 
 /* ---------------- Wire up buttons ---------------- */
 enterBtn.addEventListener('click', startScene);
 exitBtn.addEventListener('click', stopScene);
-resetBtn.addEventListener('click', () => {
-  if (camera) { camera.position.set(0, 4, 15); controls.target.set(0, 0, 0); controls.update(); }
-});
+resetBtn.addEventListener('click', () => { unfocus(); if (camera) { camera.position.set(0, 5, 16); controls.target.set(0, 0, 0); controls.update(); } });
 
 canvas.addEventListener('pointermove', e => {
   if (!sceneStarted || stage.hidden) return;
@@ -620,8 +944,9 @@ canvas.addEventListener('pointerup', e => {
   if (!downPos) return;
   const moved = Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y);
   downPos = null;
-  if (moved < 8) onClick(e); // treat as tap/click, not drag
+  if (moved < 8) onClick(e);
 });
+let downPos = null;
 
 /* hint fade after first interaction */
 let hinted = false;
@@ -629,40 +954,16 @@ canvas.addEventListener('pointerdown', () => {
   if (!hinted) { hinted = true; hint.style.opacity = '0.5'; }
 }, { once: true });
 
-/* ---------------- Email (deep-space section) ---------------- */
-const emailReveal = document.getElementById('email-reveal');
-const emailPanel = document.getElementById('email-panel');
-const emailInput = document.getElementById('contact-email');
-const emailCopy = document.getElementById('email-copy');
-const emailStatus = document.getElementById('email-copy-status');
-emailReveal?.addEventListener('click', () => {
-  const expanded = emailReveal.getAttribute('aria-expanded') !== 'true';
-  emailReveal.setAttribute('aria-expanded', String(expanded));
-  emailPanel.hidden = !expanded;
-  if (expanded) { emailInput.focus({ preventScroll: true }); emailInput.select(); }
-});
-emailInput?.addEventListener('click', () => emailInput.select());
-emailCopy?.addEventListener('click', async () => {
-  try {
-    await navigator.clipboard.writeText(emailInput.value);
-    emailStatus.textContent = 'Email address copied!';
-  } catch {
-    emailInput.focus({ preventScroll: true }); emailInput.select();
-    emailStatus.textContent = 'The address is selected. Use your device\'s Copy command.';
-  }
-});
-
 /* ---------------- 2D fallback scene (no WebGL) ---------------- */
 let fallback = null;
 function startFallbackScene(reason) {
   const ctx = canvas.getContext('2d');
   if (!ctx) { hint.textContent = 'WEBGL UNAVAILABLE — use the QUICK JUMP buttons below to open each mission log.'; hint.style.color = '#ff8fb0'; stage.hidden = false; return; }
   stage.hidden = false;
-  stage.prepend(canvas); // canvas above the stage backdrop, below stage UI
+  stage.prepend(canvas);
   document.body.style.overflow = 'hidden';
   hint.textContent = '2D STELLAR MAP MODE (WebGL unavailable on this device) · HOVER / TAP A WORLD TO OPEN ITS MISSION LOG';
   const w = () => innerWidth, h = () => innerHeight;
-  // scale planet positions (designed for ~1280x720 view) into any viewport
   const layout = () => {
     const sx = Math.min(w() / 1280, 1.6), sy = Math.min(h() / 720, 1.6), s = Math.min(sx, sy);
     return PLANETS.map(p => ({
@@ -693,21 +994,17 @@ function startFallbackScene(reason) {
       o.glow += (hover ? 1 : 0) * 0.1 - (hover ? 0 : 1) * 0.05;
       o.glow = Math.max(0, Math.min(1, o.glow));
       const bob = reducedMotion ? 0 : Math.sin(t * 0.8 + o.tw) * 5;
-      // halo
       const g = ctx.createRadialGradient(o.x, o.y + bob, o.r * 0.5, o.x, o.y + bob, o.r * (2.6 + o.glow));
       const c = `#${o.color.toString(16).padStart(6, '0')}`;
       g.addColorStop(0, c + '55'); g.addColorStop(1, c + '00');
       ctx.fillStyle = g;
       ctx.beginPath(); ctx.arc(o.x, o.y + bob, o.r * (2.6 + o.glow), 0, 7); ctx.fill();
-      // body
       ctx.beginPath(); ctx.arc(o.x, o.y + bob, o.r, 0, 7);
       ctx.fillStyle = c; ctx.globalAlpha = 0.85; ctx.fill(); ctx.globalAlpha = 1;
-      // ring
       if (o.ring) {
         ctx.beginPath(); ctx.ellipse(o.x, o.y + bob, o.r * 2, o.r * 0.7, -0.5, 0, 7);
         ctx.strokeStyle = c + '88'; ctx.lineWidth = 2; ctx.stroke();
       }
-      // label
       ctx.font = '10px "Space Mono", monospace';
       ctx.fillStyle = hover ? '#6ee7ff' : 'rgba(147,163,200,.8)';
       ctx.textAlign = 'center';
@@ -763,8 +1060,30 @@ function startFallbackScene(reason) {
     } };
 }
 
+/* ---------------- Email (deep-space section) ---------------- */
+const emailReveal = document.getElementById('email-reveal');
+const emailPanel = document.getElementById('email-panel');
+const emailInput = document.getElementById('contact-email');
+const emailCopy = document.getElementById('email-copy');
+const emailStatus = document.getElementById('email-copy-status');
+emailReveal?.addEventListener('click', () => {
+  const expanded = emailReveal.getAttribute('aria-expanded') !== 'true';
+  emailReveal.setAttribute('aria-expanded', String(expanded));
+  emailPanel.hidden = !expanded;
+  if (expanded) { emailInput.focus({ preventScroll: true }); emailInput.select(); }
+});
+emailInput?.addEventListener('click', () => emailInput.select());
+emailCopy?.addEventListener('click', async () => {
+  try {
+    await navigator.clipboard.writeText(emailInput.value);
+    emailStatus.textContent = 'Email address copied!';
+  } catch {
+    emailInput.focus({ preventScroll: true }); emailInput.select();
+    emailStatus.textContent = 'The address is selected. Use your device\'s Copy command.';
+  }
+});
+
 /* ---------------- Hero background preview ---------------- */
-// Subtle starfield on the hero (2D canvas, cheap) — the full 3D scene loads on demand.
 (function heroStars() {
   const ctx = canvas.getContext('2d');
   let stars = [];

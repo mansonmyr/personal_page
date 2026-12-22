@@ -1,0 +1,140 @@
+/* ============================================================
+   PROJECT DETAIL PAGES — deep-space hologram theme
+   Loaded AFTER ../styles.css so it overrides the old RPG look.
+   ============================================================ */
+:root {
+  --bg: #050510;
+  --holo: #6ee7ff;
+  --violet: #a78bfa;
+  --violet-2: #7c5cff;
+  --magenta: #f0a6ff;
+  --ink: #dfe9ff;
+  --ink-dim: #93a3c8;
+  --panel: rgba(14, 18, 42, .72);
+  --panel-border: rgba(110, 231, 255, .35);
+  --font-display: 'Orbitron', sans-serif;
+  --font-body: 'Exo 2', sans-serif;
+  --font-mono: 'Space Mono', monospace;
+}
+
+/* Body + background */
+body {
+  background: var(--bg) !important;
+  color: var(--ink) !important;
+  font-family: var(--font-body) !important;
+}
+body::before {
+  content: '';
+  position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(ellipse 60% 45% at 20% 25%, rgba(124, 92, 255, .16), transparent 65%),
+    radial-gradient(ellipse 55% 40% at 80% 70%, rgba(110, 231, 255, .10), transparent 65%),
+    radial-gradient(ellipse 40% 35% at 60% 15%, rgba(240, 166, 255, .08), transparent 60%);
+}
+.site-shell { background: transparent !important; }
+
+/* Typography */
+h1, h2, h3, .brand-name {
+  font-family: var(--font-display) !important;
+  color: var(--ink) !important;
+  letter-spacing: .5px;
+}
+h1 { color: var(--holo) !important; text-shadow: 0 0 26px rgba(110, 231, 255, .5); }
+h2 { color: var(--holo) !important; text-shadow: 0 0 18px rgba(110, 231, 255, .35); }
+body, p, li { color: var(--ink); }
+p { color: var(--ink-dim) !important; }
+strong { color: var(--ink); }
+
+/* Top bar */
+.topbar {
+  background: linear-gradient(180deg, rgba(5, 5, 16, .92), rgba(5, 5, 16, .7)) !important;
+  border-bottom: 1px solid var(--panel-border) !important;
+  backdrop-filter: blur(10px);
+}
+.brand-mark {
+  background: linear-gradient(135deg, var(--holo), var(--violet-2)) !important;
+  color: var(--bg) !important;
+  font-family: var(--font-display) !important;
+  box-shadow: 0 0 18px rgba(124, 92, 255, .5) !important;
+}
+.nav a, .topbar-cta { color: var(--ink-dim) !important; font-family: var(--font-mono) !important; letter-spacing: 1px; }
+.nav a:hover, .nav a[aria-current], .topbar-cta { color: var(--holo) !important; text-shadow: 0 0 8px rgba(110,231,255,.5); }
+
+/* Kickers / labels */
+.detail-kicker, .section-kicker, .code-label {
+  font-family: var(--font-mono) !important;
+  color: var(--magenta) !important;
+  letter-spacing: 3px !important;
+}
+
+/* Cards / sections -> holographic glass */
+.detail-card, .flow-box, .rail-card, .project-figure, .screenshot-grid figure,
+.lineage-card, .detail-grid > article, section > article {
+  background: var(--panel) !important;
+  border: 1px solid var(--panel-border) !important;
+  border-radius: 14px !important;
+  backdrop-filter: blur(8px);
+  box-shadow: 0 0 30px rgba(124, 92, 255, .12) !important;
+  transition: box-shadow .3s, transform .3s;
+}
+.detail-card:hover, .flow-box:hover, section > article:hover {
+  box-shadow: 0 8px 40px rgba(124, 92, 255, .3) !important;
+  transform: translateY(-3px);
+}
+.detail-card h2, .detail-card h3 { color: var(--violet) !important; }
+.detail-card li { color: var(--ink) !important; font-weight: 300; }
+.detail-lede { color: var(--ink) !important; }
+
+/* Buttons */
+.btn, .btn-primary, .btn-secondary, .back-link {
+  font-family: var(--font-mono) !important;
+  border-radius: 8px !important;
+  letter-spacing: 1.5px !important;
+  transition: all .25s !important;
+}
+.btn-primary {
+  background: linear-gradient(135deg, rgba(124, 92, 255, .85), rgba(110, 231, 255, .55)) !important;
+  color: #fff !important;
+  border-color: transparent !important;
+  box-shadow: 0 0 26px rgba(124, 92, 255, .5) !important;
+}
+.btn-secondary {
+  background: rgba(110, 231, 255, .07) !important;
+  color: var(--holo) !important;
+  border: 1px solid var(--panel-border) !important;
+}
+.btn:hover, .back-link:hover { transform: translateY(-2px); box-shadow: 0 0 24px rgba(110, 231, 255, .4); }
+
+/* Flow / workflow strip */
+.flow-row span {
+  border: 1px solid var(--panel-border) !important;
+  background: rgba(110, 231, 255, .06) !important;
+  color: var(--holo) !important;
+  font-family: var(--font-mono) !important;
+  border-radius: 999px !important;
+}
+.flow-row i { color: var(--violet) !important; }
+
+/* Figures */
+.project-figure figcaption { color: var(--ink-dim) !important; font-size: 12.5px !important; }
+.project-figure img { border-radius: 10px; border: 1px solid var(--panel-border); }
+
+/* Footer */
+.footer {
+  border-top: 1px solid rgba(110, 231, 255, .15) !important;
+  color: var(--ink-dim) !important;
+  font-family: var(--font-mono) !important;
+  letter-spacing: 2px;
+}
+.footer span { color: var(--ink-dim) !important; }
+
+/* Links */
+a { color: var(--holo); }
+a:hover { text-shadow: 0 0 10px rgba(110, 231, 255, .6); }
+
+/* Hide old pixel-art companion sprite (clashes with hologram theme) */
+.scroll-companion, .companion-toggle, .companion-status, .companion-trail { display: none !important; }
+
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; animation: none !important; }
+}
