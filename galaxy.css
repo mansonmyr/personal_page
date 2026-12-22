@@ -707,3 +707,10 @@ svg { width: 15px; height: 15px; flex: none; }
 }
 .composer input:focus, .composer textarea:focus { outline: none; box-shadow: 0 0 12px rgba(168,230,255,.3); }
 .composer .dock-cta { padding: 9px 16px; font-size: 12.5px; }
+
+.pf-badge {
+  color: #9ff0c6; font-weight: 700;
+  background: rgba(110,231,160,.12); border: 1px solid rgba(110,231,160,.4);
+  border-radius: 4px; padding: 1px 6px;
+}
+.radar-label { font-size: 12.5px !important; }

@@ -144,8 +144,8 @@ const MISSIONS = {
         meta: 'FILTER BY RESEARCH THEME',
         filter: true,
         body: `<p>Tap a theme chip — the matching publications appear below.</p><div class="pub-filter" id="pub-filter">
-          <button class="slide-tag-chip active" data-theme="all">All · 10</button>
-          <button class="slide-tag-chip" data-theme="ethics">Clinical ethics · 6</button>
+          <button class="slide-tag-chip active" data-theme="all">All · 11</button>
+          <button class="slide-tag-chip" data-theme="ethics">Clinical ethics · 7</button>
           <button class="slide-tag-chip" data-theme="health">Health services · 3</button>
           <button class="slide-tag-chip" data-theme="bio">Bioinformatics · 1</button>
         </div><div id="pub-filter-list" class="pub-filter-list"></div>`,
@@ -159,7 +159,7 @@ const MISSIONS = {
         <li><b>Discover Global Society</b> — Umbrella review of ethical challenges in clinical trials in LMICs. <a href="https://doi.org/10.1007/s44282-026-00580-7" target="_blank" rel="noreferrer">DOI ↗</a></li>
         <li><b>Therapeutic Innovation & Regulatory Science</b> — Decentralized clinical trials: scoping review (Han, Ooi et al.). <a href="https://doi.org/10.1007/s43441-026-00949-5" target="_blank" rel="noreferrer">DOI ↗</a></li>
         <li><b>Springer book chapter</b> — Beyond Lockdowns: Equity, Trust & Social Justice in Malaysia's Pandemic Strategy. <a href="https://doi.org/10.1007/978-3-032-21218-4_6" target="_blank" rel="noreferrer">DOI ↗</a></li>
-        <li><b>Malaysian J Medicine & Health Sciences</b> — Clinical-trial participation survey (under review).</li>
+        <li><b>Malaysian J Medicine & Health Sciences</b> — Clinical-trial participation survey (accepted 16 Dec 2026 ✓).</li>
         </ul>`,
         tags: ['2026', 'Clinical ethics', 'Health services'],
       },
@@ -694,10 +694,25 @@ function buildScene() {
     map: makeGlowTexture(), color: 0xffe9b8, transparent: true,
     blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.9,
   }));
-  voicesStar.scale.setScalar(3);
-  voicesStar.position.set(-9.5, -4.5, 1);
+  voicesStar.scale.setScalar(4.2);
+  voicesStar.position.set(-10.5, -5.6, 2.5);
   voicesStar.userData.isVoices = true;
   scene.add(voicesStar);
+  // label tag so visitors can find it
+  const vTagC = document.createElement('canvas'); vTagC.width = 320; vTagC.height = 80;
+  const vtc = vTagC.getContext('2d');
+  vtc.font = '700 36px "Space Mono", monospace';
+  vtc.textAlign = 'center';
+  vtc.fillStyle = 'rgba(22,26,52,0.7)';
+  const vw = vtc.measureText('Voices · ★').width + 40;
+  vtc.fillRect(160 - vw / 2, 8, vw, 64);
+  vtc.strokeStyle = 'rgba(255,233,184,0.7)'; vtc.lineWidth = 2; vtc.strokeRect(160 - vw / 2, 8, vw, 64);
+  vtc.fillStyle = '#ffe9b8';
+  vtc.fillText('Voices · ★', 160, 52);
+  const vTag = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(vTagC), transparent: true, depthWrite: false }));
+  vTag.scale.set(3.2, 0.8, 1);
+  vTag.position.set(-10.5, -4.4, 2.5);
+  scene.add(vTag);
   planetMeshes.push({ group: (() => { const g = new THREE.Group(); g.position.copy(voicesStar.position); scene.add(g); return g; })(), mesh: voicesStar, wire: voicesStar, station: null, p: { key: 'voices', name: 'Voices', radius: 0.4, star: 0.5, color: 0xffe9b8 }, baseY: -4.5, phase: 0 });
   MISSIONS.voices = { label: 'VOICES', title: 'Voices · What colleagues say', planetName: 'Voices', hover: '<b>Testimonials</b><br>What supervisors and collaborators say.', slides: VOICES.map(v => ({ h: '“' + v.q.slice(0, 60) + (v.q.length > 60 ? '…' : '') + '”', meta: v.role.toUpperCase(), body: `<p>“${v.q}”</p><p><b>— ${v.who}</b> · ${v.role}</p>`, tags: ['Reference'] })) };
   buildInterstellar();
@@ -1432,6 +1447,7 @@ let slides = [], current = 0;
 
 /* ---------------- Publications with themes (filter explorer) ---------------- */
 const PUBLICATIONS = [
+  { theme: 'ethics', j: 'MAL J MED & HEALTH SCI · ACCEPTED 16 DEC 2026', t: 'Knowledge, Attitude, Awareness, Barriers, and Willingness to Participate in Clinical Trials: A Quantitative Survey among Undergraduate Students in Malaysia', a: 'Lim, W.S., Ooi, K.H., Ooi, P.B., & Phan, C.W.', u: null, badge: 'NEW · ACCEPTED' },
   { theme: 'health', j: 'BMJ INNOVATIONS · 2026', t: 'Tele-nursing in postnatal & maternal-child healthcare: scoping review', a: 'Ooi, K.H., Marina, J.R., Che, C.C., Nik Farid, N.D., & Abdullah, N.A.', u: 'https://doi.org/10.1136/bmjinnov-2026-001623' },
   { theme: 'ethics', j: 'DISCOVER GLOBAL SOCIETY · 2026', t: 'Umbrella review of ethical challenges in clinical trials in LMICs', a: 'Ooi, K.H., Ooi, P.B., & Phan, C.W.', u: 'https://doi.org/10.1007/s44282-026-00580-7' },
   { theme: 'ethics', j: 'THER INNOV & REG SCI · 2026', t: 'Ethical challenges in decentralized clinical trials: scoping review', a: 'Han, L.J., Ooi, K.H., Krisna, V.B., & Phan, C.W.', u: 'https://doi.org/10.1007/s43441-026-00949-5' },
@@ -1451,7 +1467,7 @@ function renderPubFilter() {
   const render = theme => {
     const items = theme === 'all' ? PUBLICATIONS : PUBLICATIONS.filter(p => p.theme === theme);
     list.innerHTML = items.map(p => `
-      <div class="pub-filter-item"><span class="pf-journal">${p.j}</span><div>${p.t}</div><p>${p.a}${p.u ? ` · <a href="${p.u}" target="_blank" rel="noreferrer">DOI ↗</a>` : ''}</p></div>`).join('');
+      <div class="pub-filter-item"><span class="pf-journal">${p.badge ? `<b class="pf-badge">${p.badge}</b> · ` : ''}${p.j}</span><div>${p.t}</div><p>${p.a}${p.u ? ` · <a href="${p.u}" target="_blank" rel="noreferrer">DOI ↗</a>` : ''}</p></div>`).join('');
   };
   render('all');
   filterBox.querySelectorAll('.slide-tag-chip').forEach(ch => {
@@ -1467,10 +1483,10 @@ function renderPubFilter() {
 /* ---------------- Skills radar panel (skill-to-evidence map) ---------------- */
 const SKILL_EVIDENCE = [
   { skill: 'Python & AI', level: 2.6, evidence: ['Monash MAI', 'YOLOv10 microtubule detection', 'MINUORA', 'Won(da) Won'] },
-  { skill: 'Microscopy', level: 5, evidence: ['HKUST(GZ) Research Assistant', 'OrganelleScope', 'MINFLUX/STED/SIM/STORM'] },
-  { skill: 'Image analysis', level: 4.2, evidence: ['Fiji/ImageJ macros', 'OrganelleScope', 'YOLOv10 prototype'] },
+  { skill: 'Microscopy', level: 4.9, short: 'Micros.' , evidence: ['HKUST(GZ) Research Assistant', 'OrganelleScope', 'MINFLUX/STED/SIM/STORM'] },
+  { skill: 'Image analysis', level: 4.1, short: 'Img. analysis', evidence: ['Fiji/ImageJ macros', 'OrganelleScope', 'YOLOv10 prototype'] },
   { skill: 'Research ethics', level: 4.6, evidence: ['MHRE (UM/JHU)', 'SIDCER-FERCAP 2022', 'TMF/eTMF at Syneos'] },
-  { skill: 'Scientific writing', level: 4.4, evidence: ['10 publications', 'BMJ Innovations', 'Springer chapter'] },
+  { skill: 'Writing', level: 4.4, evidence: ['10 publications', 'BMJ Innovations', 'Springer chapter'] },
   { skill: 'Wet-lab', level: 3.8, evidence: ['HKUST(GZ): Western blot, Co-IP, cloning', 'Sunway BSc'] },
 ];
 
@@ -1478,7 +1494,7 @@ function renderRadarPanel() {
   const panel = document.getElementById('radar-panel');
   if (!panel || panel.dataset.done) return;
   panel.dataset.done = '1';
-  const size = 300, cx = size / 2, cy = size / 2 - 8, R = 88;
+  const size = 320, cx = size / 2, cy = size / 2 - 4, R = 70;
   const n = SKILL_EVIDENCE.length;
   const pt = (i, r) => {
     const a = (i / n) * Math.PI * 2 - Math.PI / 2;
@@ -1499,8 +1515,9 @@ function renderRadarPanel() {
     return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4" class="radar-dot" data-i="${i}"/>`;
   }).join('');
   const labels = SKILL_EVIDENCE.map((s, i) => {
-    const [x, y] = pt(i, R + 30);
-    return `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" class="radar-label" data-i="${i}">${s.skill}</text>`;
+    const [x, y] = pt(i, R + 34);
+    const anchor = x < cx - 10 ? 'end' : (x > cx + 10 ? 'start' : 'middle');
+    return `<text x="${x.toFixed(1)}" y="${(y + 4).toFixed(1)}" text-anchor="${anchor}" class="radar-label" data-i="${i}">${s.short || s.skill}</text>`;
   }).join('');
   panel.innerHTML = `
     <div class="radar-wrap">
@@ -1795,9 +1812,12 @@ addEventListener('keydown', e => {
 
 /* ---------------- Voices star (testimonials) ---------------- */
 const VOICES = [
-  { q: 'His reliability, integrity, and sense of responsibility is excellent. He shows strong perseverance.', who: 'Dr. Phan Chia Wei', role: 'Supervisor · University of Malaya' },
-  { q: 'He left a huge impact on not only the department but my team and me. By far the best amongst the other students.', who: 'Kamal Dhaliwal, MD SrCRA', role: 'Director · CCRPS' },
-  { q: 'A team player with a positive, can-do attitude. I would not hesitate to hire him again.', who: 'Assoc. Prof. Dr. Zulkarnain', role: 'Project Lead · University of Malaya' },
+  { q: 'His reliability, integrity, and sense of responsibility is excellent. He shows strong perseverance.', who: 'Dr. Phan Chia Wei', role: 'Supervisor · University of Malaya / Johns Hopkins Berman Institute' },
+  { q: 'He left a huge impact on not only the department but my team and me. By far the best amongst the other students.', who: 'Kamal Dhaliwal, MD, SrCRA', role: 'Director · CCRPS' },
+  { q: 'A team player with a positive, can-do attitude. I would not hesitate to hire him again if the opportunity arose.', who: 'Assoc. Prof. Dr. Anna A. Che Azmi', role: 'Project Lead · University of Malaya' },
+  { q: 'He communicates clearly and asks incisive questions that improve experimental design and data interpretation.', who: 'Prof. Zhen Liu, Ph.D.', role: 'Assistant Professor · HKUST(GZ), Division of Life Science' },
+  { q: 'Kai Hong is highly intelligent, has excellent communication skills, and has shown himself as a meticulous professional.', who: 'Roman Shrestha, PhD', role: 'Assistant Professor · Yale/UConn InCHIP' },
+  { q: 'One of the highest levels of productivity and quality in the team. He excelled in this role.', who: 'Syneos Health', role: 'TMF Operations · Clinical Research Organization' },
 ];
 
 function buildVoicesStar() {
