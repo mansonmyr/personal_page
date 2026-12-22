@@ -325,6 +325,7 @@ setInterval(() => {
 /* ---------------- Three.js scene ---------------- */
 let renderer, scene, camera, controls, raycaster, pointer;
 let planetMeshes = [], starField, hovered = null, leoLines = null, fallback = null;
+let comet = null, asteroids = [], shootingStars = [];
 let sceneStarted = false, animId = null;
 let focus = null;            // focused planet object or null
 let fly = null;              // {t, dur, fromPos, fromTarget, toPos, toTarget, onDone}
@@ -429,6 +430,79 @@ function buildStation(type, color, R) {
   }
   return g;
 }
+
+
+/* ---------------- Interstellar elements: comet, asteroids, shooting stars ---------------- */
+let cometBuilt = false;
+function buildInterstellar() {
+  if (cometBuilt) return;
+  cometBuilt = true;
+  // --- comet: icy nucleus + glowing coma + particle tail ---
+  comet = new THREE.Group();
+  const nucleus = new THREE.Mesh(
+    new THREE.IcosahedronGeometry(0.22, 1),
+    new THREE.MeshStandardMaterial({ color: 0xdff2ff, roughness: 0.9, metalness: 0.1, emissive: 0x9ad8ff, emissiveIntensity: 0.4 })
+  );
+  comet.add(nucleus);
+  const coma = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: makeGlowTexture(), color: 0xbfe8ff, transparent: true,
+    blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.75,
+  }));
+  coma.scale.setScalar(2.6);
+  comet.add(coma);
+  comet.userData.coma = coma;
+  comet.userData.tailGroup = new THREE.Group();
+  scene.add(comet.userData.tailGroup);
+  comet.userData.path = {
+    a: 11, b: 6.5, speed: 0.075, angle: Math.random() * Math.PI * 2,
+    tilt: 0.45, yBase: 1.5,
+  };
+  scene.add(comet);
+
+  // --- asteroid field: drifting rocky shards in a far ring ---
+  asteroids = [];
+  const rockMat = new THREE.MeshStandardMaterial({ color: 0x8a90b8, roughness: 0.95, metalness: 0.05, emissive: 0x3a3f66, emissiveIntensity: 0.25 });
+  for (let i = 0; i < 26; i++) {
+    const rock = new THREE.Mesh(
+      new THREE.DodecahedronGeometry(0.2 + Math.random() * 0.35, 0),
+      rockMat
+    );
+    const ang = Math.random() * Math.PI * 2;
+    const r = 9 + Math.random() * 8;
+    rock.position.set(Math.cos(ang) * r, (Math.random() - 0.5) * 9, Math.sin(ang) * r);
+    rock.rotation.set(Math.random() * 3, Math.random() * 3, Math.random() * 3);
+    rock.userData.spin = new THREE.Vector3((Math.random() - 0.5) * 0.4, (Math.random() - 0.5) * 0.4, (Math.random() - 0.5) * 0.4);
+    rock.userData.orbit = { ang, r, speed: 0.008 + Math.random() * 0.02, yAmp: (Math.random() - 0.5) * 2 };
+    rock.userData.y0 = rock.position.y;
+    scene.add(rock);
+    asteroids.push(rock);
+  }
+  shootingStars = [];
+}
+
+function spawnShootingStar() {
+  const g = new THREE.Group();
+  const head = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: makeGlowTexture(), color: 0xffffff, transparent: true,
+    blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.95,
+  }));
+  head.scale.setScalar(1.1);
+  g.add(head);
+  const streak = new THREE.Mesh(
+    new THREE.PlaneGeometry(6, 0.14),
+    new THREE.MeshBasicMaterial({ color: 0xd8ecff, transparent: true, opacity: 0.7, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })
+  );
+  g.add(streak);
+  const fromLeft = Math.random() < 0.5;
+  g.position.set(fromLeft ? -30 : 30, 8 + Math.random() * 14, -25 - Math.random() * 10);
+  const dir = new THREE.Vector3(fromLeft ? 1 : -1, -(0.5 + Math.random() * 0.4), 0).normalize();
+  g.userData.vel = dir.multiplyScalar(26 + Math.random() * 10);
+  g.userData.life = 1.6 + Math.random() * 0.8;
+  g.lookAt(g.position.clone().add(g.userData.vel));
+  scene.add(g);
+  shootingStars.push(g);
+}
+
 
 function buildScene() {
   renderer = new THREE.WebGLRenderer({ canvas, antialias: !isMobile, alpha: true });
@@ -567,6 +641,7 @@ function buildScene() {
   });
   scene.add(leoLines);
 
+  buildInterstellar();
   raycaster = new THREE.Raycaster();
   pointer = new THREE.Vector2(-10, -10);
   // traveller ship starts near Regulus
@@ -1068,6 +1143,56 @@ function animate() {
       if (o !== focus) o.group.position.y = o.baseY + Math.sin(t * 0.7 + o.phase) * 0.22;
     });
     if (starField) starField.rotation.y = t * 0.008;
+
+    // comet swing along its tilted ellipse
+    if (comet) {
+      const P = comet.userData.path;
+      P.angle += P.speed * dt;
+      const cx = Math.cos(P.angle) * P.a;
+      const cz = Math.sin(P.angle) * P.b;
+      comet.position.set(cx, P.yBase + Math.sin(P.angle * 2) * 1.5, cz * P.tilt - 4);
+      comet.userData.coma.material.opacity = 0.55 + Math.sin(t * 2.4) * 0.2;
+      // tail particles stream behind the motion direction
+      if (Math.random() < 0.75) {
+        const spr = new THREE.Sprite(new THREE.SpriteMaterial({
+          map: makeGlowTexture(), color: 0xaadcff, transparent: true,
+          blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.6,
+        }));
+        spr.scale.setScalar(0.65);
+        spr.position.copy(comet.position);
+        spr.userData.life = 1;
+        comet.userData.tailGroup.add(spr);
+      }
+      [...comet.userData.tailGroup.children].forEach(spr => {
+        spr.userData.life -= dt * 0.55;
+        spr.material.opacity = Math.max(0, spr.userData.life * 0.5);
+        spr.scale.setScalar(0.5 + (1 - spr.userData.life) * 1.1);
+        if (spr.userData.life <= 0) { comet.userData.tailGroup.remove(spr); spr.material.dispose(); }
+      });
+    }
+
+    // asteroid drift + tumble
+    asteroids.forEach(rock => {
+      const o = rock.userData.orbit;
+      o.ang += o.speed * dt;
+      rock.position.set(Math.cos(o.ang) * o.r, o.y0 + Math.sin(t * 0.2 + o.r) * o.yAmp, Math.sin(o.ang) * o.r);
+      rock.rotation.x += rock.userData.spin.x * dt;
+      rock.rotation.y += rock.userData.spin.y * dt;
+      rock.rotation.z += rock.userData.spin.z * dt;
+    });
+
+    // shooting stars
+    if (!reducedMotion && Math.random() < dt * 0.25 && shootingStars.length < 2) spawnShootingStar();
+    shootingStars.forEach((s, i) => {
+      s.position.addScaledVector(s.userData.vel, dt);
+      s.userData.life -= dt;
+      s.children.forEach(ch => { ch.material.opacity = Math.max(0, s.userData.life * 0.7); });
+      if (s.userData.life <= 0) {
+        scene.remove(s);
+        s.children.forEach(ch => { ch.geometry && ch.geometry.dispose(); ch.material.dispose(); });
+        shootingStars.splice(i, 1);
+      }
+    });
     if (hovered) hovered.wire.material.opacity = 0.75 + Math.sin(t * 5) * 0.15;
     if (focus) {
       focus.mesh.rotation.y = t * 0.06;
