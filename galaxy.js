@@ -866,7 +866,7 @@ function setMode(mode) {
   if (mode === 'travelling') { hudMode.classList.add('travelling'); modeText.textContent = 'En route'; }
   else if (mode === 'docked') { hudMode.classList.add('docked'); modeText.textContent = 'Docked'; }
   else modeText.textContent = 'Free flight';
-  dockFree.hidden = mode !== 'free';
+  dockFree.hidden = false; // chips always visible for star-hopping
 }
 
 function hideCoach() {
@@ -895,7 +895,6 @@ function focusPlanet(obj) {
   obj.wire.material.opacity = 0.15;
   obj.mesh.material.opacity = 0.25; obj.mesh.material.transparent = true;
   // DOM chrome
-  dockFree.hidden = true;
   hideTooltip();
   setMode('docked');
   travelStatus.hidden = true;
@@ -917,7 +916,6 @@ function unfocus() {
   if (focusObjWire) { focusObjWire.material.opacity = focusObjWire.userData.wasOp ?? 0.7; focusObjWire = null; }
   focus = null;
   disposeHudPanels();
-  dockFree.hidden = false;
   controls.autoRotate = !reducedMotion;
   setMode('free');
 }
@@ -978,7 +976,7 @@ function animate() {
     if (shipStar && !patrol) {
       patrol = { t: 0, next: 6 + Math.random() * 6 };
     }
-    if (patrol && !focus) {
+    if (patrol && !focus && wizard.hidden) {
       patrol.next -= dt;
       if (patrol.next <= 0 && patrol.t === 0) {
         patrol.t = 0.0001;
@@ -1054,9 +1052,8 @@ function animate() {
     camera.position.lerpVectors(fly.fromPos, fly.toPos, k);
     controls.target.lerpVectors(fly.fromTarget, fly.toTarget, k);
     if (fly.t >= 1) {
-      const done = fly.obj;
       fly = null;
-      if (!done) controls.enabled = true;
+      controls.enabled = true;
     }
     controls.enabled = false;
   } else {
@@ -1592,8 +1589,9 @@ canvas.addEventListener('pointermove', e => {
   checkHover();
 });
 canvas.addEventListener('pointerdown', e => {
-  if (!sceneStarted || stage.hidden || focus) return;
+  if (!sceneStarted || stage.hidden) return;
   downPos = { x: e.clientX, y: e.clientY };
+  if (focus) return; // docked: clicks allowed (star-hop / reopen), dragging disabled
   updatePointer(e);
   raycaster.setFromCamera(pointer, camera);
   const hits = raycaster.intersectObjects(planetMeshes.map(o => o.mesh), false);
