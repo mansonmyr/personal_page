@@ -140,6 +140,18 @@ const MISSIONS = {
     hover: '<b>Publications</b><br>9 journal articles + 1 Springer book chapter. Full DOI list in the dossier.',
     slides: [
       {
+        h: 'Publication explorer',
+        meta: 'FILTER BY RESEARCH THEME',
+        filter: true,
+        body: `<p>Tap a theme chip — the matching publications appear below.</p><div class="pub-filter" id="pub-filter">
+          <button class="slide-tag-chip active" data-theme="all">All · 10</button>
+          <button class="slide-tag-chip" data-theme="ethics">Clinical ethics · 6</button>
+          <button class="slide-tag-chip" data-theme="health">Health services · 3</button>
+          <button class="slide-tag-chip" data-theme="bio">Bioinformatics · 1</button>
+        </div><div id="pub-filter-list" class="pub-filter-list"></div>`,
+        tags: ['Ethics', 'Microscopy', 'Health services'],
+      },
+      {
         h: '2026 publications',
         meta: '9 JOURNAL ARTICLES + 1 BOOK CHAPTER',
         body: `<ul>
@@ -227,6 +239,13 @@ const MISSIONS = {
         meta: 'DEVELOPING',
         body: `<p>Python coursework & project workflows · SQL fundamentals · dataset annotation & preparation · object-detection experimentation (YOLOv10) · scientific requirements & functional validation · GitHub-based project work · scientific software prototyping.</p>`,
         tags: ['Python', 'SQL', 'YOLOv10', 'GitHub'],
+      },
+      {
+        h: 'Instrument panel — skill-to-evidence map',
+        meta: 'HOVER A SKILL TO SEE WHERE IT WAS USED',
+        radar: true,
+        body: `<p>Hover (or tap) a skill on the panel below — the projects and roles it powered light up.</p><div id="radar-panel" class="radar-panel"></div>`,
+        tags: ['Evidence map'],
       },
     ],
   },
@@ -325,7 +344,7 @@ setInterval(() => {
 /* ---------------- Three.js scene ---------------- */
 let renderer, scene, camera, controls, raycaster, pointer;
 let planetMeshes = [], starField, hovered = null, leoLines = null, fallback = null;
-let comet = null, asteroids = [], shootingStars = [];
+let comet = null, asteroids = [], shootingStars = [], minorConstellations = [];
 let sceneStarted = false, animId = null;
 let focus = null;            // focused planet object or null
 let fly = null;              // {t, dur, fromPos, fromTarget, toPos, toTarget, onDone}
@@ -437,6 +456,35 @@ let cometBuilt = false;
 function buildInterstellar() {
   if (cometBuilt) return;
   cometBuilt = true;
+
+  // --- decorative minor constellations (Orion & Cassiopeia), slowly rotating ---
+  const MINOR = [
+    { name: 'Orion', fact: 'Orion — the Hunter. Its belt stars align within 1° of each other; the Orion Nebula inside it is a stellar nursery where new stars are born — much like new skills forming here.', stars: [[0,0],[0.9,0.35],[1.7,0.1],[2.6,0.5],[0.6,1.2],[1.4,1.7],[2.2,1.5]], pos: [-16, 6, -18] },
+    { name: 'Cassiopeia', fact: 'Cassiopeia — the Queen. Its distinctive W shape circles the pole forever, never setting — a fitting emblem for a career that keeps circling back to learning.', stars: [[0,0],[0.8,0.5],[1.6,0.05],[2.4,0.6],[3.1,0.15]], pos: [17, -5, -22] },
+  ];
+  minorConstellations = [];
+  MINOR.forEach(mc => {
+    const grp = new THREE.Group();
+    mc.stars.forEach(([x, y]) => {
+      const s = new THREE.Sprite(new THREE.SpriteMaterial({
+        map: makeGlowTexture(), color: 0xcdd8f5, transparent: true,
+        blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.55,
+      }));
+      s.scale.setScalar(1.4);
+      s.position.set(x * 1.6, y * 1.6, 0);
+      grp.add(s);
+    });
+    for (let i = 0; i < mc.stars.length - 1; i++) {
+      const [x1, y1] = mc.stars[i]; const [x2, y2] = mc.stars[i + 1];
+      const geo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(x1 * 1.6, y1 * 1.6, 0), new THREE.Vector3(x2 * 1.6, y2 * 1.6, 0)]);
+      grp.add(new THREE.Line(geo, new THREE.LineBasicMaterial({ color: 0x9fb2dd, transparent: true, opacity: 0.3 })));
+    }
+    grp.position.set(...mc.pos);
+    grp.userData = { name: mc.name, fact: mc.fact, baseRot: Math.random() * Math.PI };
+    scene.add(grp);
+    minorConstellations.push(grp);
+  });
+
   // --- comet: icy nucleus + glowing coma + particle tail ---
   comet = new THREE.Group();
   const nucleus = new THREE.Mesh(
@@ -641,6 +689,17 @@ function buildScene() {
   });
   scene.add(leoLines);
 
+  // Voices mini-star (3D)
+  const voicesStar = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: makeGlowTexture(), color: 0xffe9b8, transparent: true,
+    blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.9,
+  }));
+  voicesStar.scale.setScalar(3);
+  voicesStar.position.set(-9.5, -4.5, 1);
+  voicesStar.userData.isVoices = true;
+  scene.add(voicesStar);
+  planetMeshes.push({ group: (() => { const g = new THREE.Group(); g.position.copy(voicesStar.position); scene.add(g); return g; })(), mesh: voicesStar, wire: voicesStar, station: null, p: { key: 'voices', name: 'Voices', radius: 0.4, star: 0.5, color: 0xffe9b8 }, baseY: -4.5, phase: 0 });
+  MISSIONS.voices = { label: 'VOICES', title: 'Voices · What colleagues say', planetName: 'Voices', hover: '<b>Testimonials</b><br>What supervisors and collaborators say.', slides: VOICES.map(v => ({ h: '“' + v.q.slice(0, 60) + (v.q.length > 60 ? '…' : '') + '”', meta: v.role.toUpperCase(), body: `<p>“${v.q}”</p><p><b>— ${v.who}</b> · ${v.role}</p>`, tags: ['Reference'] })) };
   buildInterstellar();
   raycaster = new THREE.Raycaster();
   pointer = new THREE.Vector2(-10, -10);
@@ -932,6 +991,43 @@ function markVisited(key) {
   visited.add(key);
   const jt = document.getElementById('jt-value');
   if (jt) jt.textContent = visited.size + ' / 7 stars visited';
+  if (visited.size >= 7) setTimeout(showJourneyComplete, 1800);
+}
+
+function showJourneyComplete() {
+  if (document.getElementById('journey-complete')) return;
+  const overlay = document.createElement('div');
+  overlay.id = 'journey-complete';
+  overlay.className = 'jc-overlay';
+  overlay.innerHTML = `
+    <div class="jc-panel">
+      <div class="jc-kicker">JOURNEY COMPLETE</div>
+      <h2 class="jc-title">All 7 stars visited</h2>
+      <svg viewBox="0 0 600 260" class="jc-path">
+        <path d="M80 200 C 160 140, 220 90, 300 110 S 460 60, 520 80" fill="none" class="jc-route"/>
+        <circle cx="80" cy="200" r="5" class="jc-stop"/><circle cx="180" cy="150" r="5" class="jc-stop"/>
+        <circle cx="300" cy="110" r="5" class="jc-stop"/><circle cx="400" cy="85" r="5" class="jc-stop"/>
+        <circle cx="520" cy="80" r="5" class="jc-stop"/>
+        <text x="80" y="230" class="jc-year">2018</text>
+        <text x="180" y="185" class="jc-year">2021</text>
+        <text x="300" y="145" class="jc-year">2023</text>
+        <text x="400" y="120" class="jc-year">2025</text>
+        <text x="520" y="115" class="jc-year">2026</text>
+        <text x="110" y="250" class="jc-milestone">BSc Biotech</text>
+        <text x="215" y="205" class="jc-milestone">MHRE Ethics</text>
+        <text x="330" y="165" class="jc-milestone">HKUST Research</text>
+        <text x="425" y="140" class="jc-milestone">Software + AI</text>
+        <text x="500" y="135" class="jc-milestone">Monash MAI</text>
+      </svg>
+      <p class="jc-copy">From medical biotechnology to research ethics, microscopy and applied AI — every stop on this route is documented above and in the full dossier.</p>
+      <div class="jc-actions">
+        <a class="dock-cta" href="assets/documents/CV_KaiHongOoi.pdf" download="CV_KaiHongOoi.pdf">Download the full CV</a>
+        <button class="dock-chip" type="button" id="jc-close">Continue exploring</button>
+      </div>
+    </div>`;
+  document.body.appendChild(overlay);
+  document.getElementById('jc-close').addEventListener('click', () => overlay.remove());
+  overlay.addEventListener('click', e => { if (e.target === overlay) overlay.remove(); });
 }
 
 /* ---------------- HUD state machine ---------------- */
@@ -1181,6 +1277,9 @@ function animate() {
       rock.rotation.z += rock.userData.spin.z * dt;
     });
 
+    // minor constellations slowly rotate
+    minorConstellations.forEach(mc => { mc.rotation.y = mc.userData.baseRot + t * 0.012; });
+
     // shooting stars
     if (!reducedMotion && Math.random() < dt * 0.25 && shootingStars.length < 2) spawnShootingStar();
     shootingStars.forEach((s, i) => {
@@ -1198,6 +1297,10 @@ function animate() {
       focus.mesh.rotation.y = t * 0.06;
       // pop-up book: station parts rise with spring easing
       stationPop = Math.min(1, stationPop + dt * 1.4);
+      if (focus.station.userData.targetRotY !== undefined) {
+        const cur = focus.station.rotation.y;
+        focus.station.rotation.y += (focus.station.userData.targetRotY - cur) * 0.05;
+      }
       focus.station.children.forEach(part => {
         const pop = part.userData.pop || { delay: 0, finalScale: 1 };
         const local = Math.max(0, Math.min(1, (stationPop - pop.delay) / (1 - Math.min(pop.delay, 0.8))));
@@ -1325,6 +1428,101 @@ function checkHover() {
 /* ---------------- Wizard (full dossier flipper) ---------------- */
 let slides = [], current = 0;
 
+
+
+/* ---------------- Publications with themes (filter explorer) ---------------- */
+const PUBLICATIONS = [
+  { theme: 'health', j: 'BMJ INNOVATIONS · 2026', t: 'Tele-nursing in postnatal & maternal-child healthcare: scoping review', a: 'Ooi, K.H., Marina, J.R., Che, C.C., Nik Farid, N.D., & Abdullah, N.A.', u: 'https://doi.org/10.1136/bmjinnov-2026-001623' },
+  { theme: 'ethics', j: 'DISCOVER GLOBAL SOCIETY · 2026', t: 'Umbrella review of ethical challenges in clinical trials in LMICs', a: 'Ooi, K.H., Ooi, P.B., & Phan, C.W.', u: 'https://doi.org/10.1007/s44282-026-00580-7' },
+  { theme: 'ethics', j: 'THER INNOV & REG SCI · 2026', t: 'Ethical challenges in decentralized clinical trials: scoping review', a: 'Han, L.J., Ooi, K.H., Krisna, V.B., & Phan, C.W.', u: 'https://doi.org/10.1007/s43441-026-00949-5' },
+  { theme: 'ethics', j: 'SPRINGER · 2026', t: 'Beyond Lockdowns: Equity, Trust & Social Justice in Malaysia\u2019s Pandemic Strategy', a: 'Lee, J.SY., Gokilavanan, V., Ooi, K.H., & Tan, M.K.M.', u: 'https://doi.org/10.1007/978-3-032-21218-4_6' },
+  { theme: 'health', j: 'MAL J MED & HEALTH SCI · 2026', t: 'Willingness to participate in clinical trials among undergraduates', a: 'Lim, W.S., Ooi, K.H., Ooi, P.B., & Phan, C.W.', u: null },
+  { theme: 'health', j: 'DISCOVER GLOBAL SOCIETY · 2025', t: 'Bibliometric analysis: financial aspects of quality care for older people', a: 'Che Azmi, A., Ooi, K.H., Shahimi, S., & Ab. Aziz, N.', u: 'https://doi.org/10.1007/s44282-025-00234-0' },
+  { theme: 'health', j: 'MAL J MUSIC · 2024', t: 'Financial challenges in music & dance-based interventions for older adults', a: 'Che Azmi, A., Ooi, K.H., Shahimi, S., & Ab. Aziz, N.', u: 'https://doi.org/10.37134//mjm.vol13.1.3.2024' },
+  { theme: 'health', j: 'J SCIENTOMETRIC RES · 2023', t: 'Financial aspects of elderly care: scientometric review', a: 'Che Azmi, A., Ooi, K.H., Ab Aziz, N., Shahimi, S., & Lee, W.L.', u: 'https://doi.org/10.5530/jscires.12.3.067' },
+  { theme: 'bio', j: 'MEDS CLIN MEDICINE · 2023', t: 'Unlocking the power of G-quadruplex for anti-HIV1 development', a: 'Ooi, K.H., & Qi, Y.', u: 'https://doi.org/10.23977/medsc.2023.040407' },
+  { theme: 'ethics', j: 'JMIR FORMATIVE RESEARCH · 2022', t: 'Ethical issues in smartphone apps for HIV prevention in Malaysia', a: 'Khati, A., … Ooi, K.H., & Shrestha, R.', u: 'https://doi.org/10.2196/42939' },
+];
+
+function renderPubFilter() {
+  const list = document.getElementById('pub-filter-list');
+  const filterBox = document.getElementById('pub-filter');
+  if (!list || !filterBox || filterBox.dataset.done) return;
+  const render = theme => {
+    const items = theme === 'all' ? PUBLICATIONS : PUBLICATIONS.filter(p => p.theme === theme);
+    list.innerHTML = items.map(p => `
+      <div class="pub-filter-item"><span class="pf-journal">${p.j}</span><div>${p.t}</div><p>${p.a}${p.u ? ` · <a href="${p.u}" target="_blank" rel="noreferrer">DOI ↗</a>` : ''}</p></div>`).join('');
+  };
+  render('all');
+  filterBox.querySelectorAll('.slide-tag-chip').forEach(ch => {
+    ch.addEventListener('click', () => {
+      filterBox.querySelectorAll('.slide-tag-chip').forEach(c => c.classList.remove('active'));
+      ch.classList.add('active');
+      render(ch.dataset.theme);
+    });
+  });
+  filterBox.dataset.done = '1';
+}
+
+/* ---------------- Skills radar panel (skill-to-evidence map) ---------------- */
+const SKILL_EVIDENCE = [
+  { skill: 'Python & AI', level: 2.6, evidence: ['Monash MAI', 'YOLOv10 microtubule detection', 'MINUORA', 'Won(da) Won'] },
+  { skill: 'Microscopy', level: 5, evidence: ['HKUST(GZ) Research Assistant', 'OrganelleScope', 'MINFLUX/STED/SIM/STORM'] },
+  { skill: 'Image analysis', level: 4.2, evidence: ['Fiji/ImageJ macros', 'OrganelleScope', 'YOLOv10 prototype'] },
+  { skill: 'Research ethics', level: 4.6, evidence: ['MHRE (UM/JHU)', 'SIDCER-FERCAP 2022', 'TMF/eTMF at Syneos'] },
+  { skill: 'Scientific writing', level: 4.4, evidence: ['10 publications', 'BMJ Innovations', 'Springer chapter'] },
+  { skill: 'Wet-lab', level: 3.8, evidence: ['HKUST(GZ): Western blot, Co-IP, cloning', 'Sunway BSc'] },
+];
+
+function renderRadarPanel() {
+  const panel = document.getElementById('radar-panel');
+  if (!panel || panel.dataset.done) return;
+  panel.dataset.done = '1';
+  const size = 300, cx = size / 2, cy = size / 2 - 8, R = 88;
+  const n = SKILL_EVIDENCE.length;
+  const pt = (i, r) => {
+    const a = (i / n) * Math.PI * 2 - Math.PI / 2;
+    return [cx + Math.cos(a) * r, cy + Math.sin(a) * r];
+  };
+  let rings = '';
+  [0.33, 0.66, 1].forEach(f => {
+    const pts = SKILL_EVIDENCE.map((_, i) => pt(i, R * f).map(v => v.toFixed(1)).join(',')).join(' ');
+    rings += `<polygon points="${pts}" class="radar-ring"/>`;
+  });
+  const axes = SKILL_EVIDENCE.map((_, i) => {
+    const [x, y] = pt(i, R);
+    return `<line x1="${cx}" y1="${cy}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" class="radar-axis"/>`;
+  }).join('');
+  const polyPts = SKILL_EVIDENCE.map((s, i) => pt(i, R * (s.level / 5)).map(v => v.toFixed(1)).join(',')).join(' ');
+  const dots = SKILL_EVIDENCE.map((s, i) => {
+    const [x, y] = pt(i, R * (s.level / 5));
+    return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4" class="radar-dot" data-i="${i}"/>`;
+  }).join('');
+  const labels = SKILL_EVIDENCE.map((s, i) => {
+    const [x, y] = pt(i, R + 30);
+    return `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" class="radar-label" data-i="${i}">${s.skill}</text>`;
+  }).join('');
+  panel.innerHTML = `
+    <div class="radar-wrap">
+      <svg viewBox="0 0 ${size} ${size}" class="radar-svg">
+        ${rings}${axes}
+        <polygon points="${polyPts}" class="radar-poly"/>
+        ${dots}${labels}
+      </svg>
+      <div class="radar-evidence" id="radar-evidence">Hover a skill…</div>
+    </div>`;
+  const evBox = document.getElementById('radar-evidence');
+  panel.querySelectorAll('[data-i]').forEach(el => {
+    const show = () => {
+      const s = SKILL_EVIDENCE[Number(el.dataset.i)];
+      evBox.innerHTML = `<b>${s.skill}</b><ul>${s.evidence.map(e => `<li>${e}</li>`).join('')}</ul>`;
+      panel.querySelectorAll('.radar-dot, .radar-label').forEach(d => d.classList.toggle('hot', d.dataset.i === el.dataset.i));
+    };
+    el.addEventListener('mouseenter', show);
+    el.addEventListener('click', show);
+  });
+}
+
 function openWizard(key) {
   const m = MISSIONS[key];
   if (!m) return;
@@ -1355,6 +1553,7 @@ function openWizard(key) {
   });
   wizard.hidden = false;
   goToSlide(0);
+  requestAnimationFrame(() => { renderRadarPanel(); renderPubFilter(); });
 }
 
 function layoutSlides() {
@@ -1370,6 +1569,11 @@ function layoutSlides() {
 
 function goToSlide(i) {
   current = Math.max(0, Math.min(slides.length - 1, i));
+  // rotate the 3D station to match the slide topic
+  if (focus && focus.station) {
+    const target = current * (Math.PI * 2 / Math.max(3, slides.length));
+    focus.station.userData.targetRotY = target;
+  }
   const track = document.getElementById('wizard-track');
   const w = wizardStage.clientWidth;
   layoutSlides();
@@ -1588,6 +1792,56 @@ addEventListener('keydown', e => {
 });
 
 /* ---------------- Docked behaviour: star-hop + reopen ---------------- */
+
+/* ---------------- Voices star (testimonials) ---------------- */
+const VOICES = [
+  { q: 'His reliability, integrity, and sense of responsibility is excellent. He shows strong perseverance.', who: 'Dr. Phan Chia Wei', role: 'Supervisor · University of Malaya' },
+  { q: 'He left a huge impact on not only the department but my team and me. By far the best amongst the other students.', who: 'Kamal Dhaliwal, MD SrCRA', role: 'Director · CCRPS' },
+  { q: 'A team player with a positive, can-do attitude. I would not hesitate to hire him again.', who: 'Assoc. Prof. Dr. Zulkarnain', role: 'Project Lead · University of Malaya' },
+];
+
+function buildVoicesStar() {
+  const el = document.createElement('button');
+  el.type = 'button';
+  el.className = 'dom-star voices-star';
+  el.dataset.key = 'voices';
+  el.setAttribute('aria-label', 'Voices — recommendations from supervisors and collaborators');
+  el.innerHTML = `<span class="dom-glow"></span><span class="dom-core"></span><span class="dom-label">Voices · ★</span>`;
+  el.style.setProperty('--star-c', '#ffe9b8');
+  return el;
+}
+
+function openVoicesWizard() {
+  const m = { label: 'VOICES', title: 'Voices · What colleagues say' };
+  slides = VOICES.map(v => ({
+    h: '“' + v.q.slice(0, 60) + (v.q.length > 60 ? '…' : '') + '”',
+    meta: v.role.toUpperCase(),
+    body: `<p style="font-size:17px;line-height:1.8;font-weight:300">“${v.q}”</p><p><b>— ${v.who}</b><br><span style="color:var(--ink-dim);font-size:12px">${v.role}</span></p><p style="font-size:12px;color:var(--ink-dim)"><i>Full recommendation letters available on request. Originals remain with the referee and are not published online.</i></p>`,
+    tags: ['Reference'],
+  }));
+  current = 0;
+  wizardKicker.textContent = 'VOICES · TESTIMONIALS';
+  wizardTitle.textContent = m.title;
+  wizardStage.innerHTML = '<div class="wizard-track" id="wizard-track"></div>';
+  const track = document.getElementById('wizard-track');
+  slides.forEach((s, i) => {
+    const div = document.createElement('section');
+    div.className = 'wizard-slide';
+    div.setAttribute('aria-hidden', i !== 0);
+    div.innerHTML = `<h3>${s.h}</h3><div class="slide-meta">${s.meta}</div>${s.body}`;
+    track.appendChild(div);
+  });
+  wizardDots.innerHTML = '';
+  slides.forEach((_, i) => {
+    const b = document.createElement('button');
+    b.setAttribute('aria-label', `Slide ${i + 1}`);
+    b.addEventListener('click', () => goToSlide(i));
+    wizardDots.appendChild(b);
+  });
+  wizard.hidden = false;
+  goToSlide(0);
+}
+
 /* ---------------- Constellation quick-jump ---------------- */
 PLANETS.forEach(p => {
   const b = document.createElement('button');
@@ -1607,6 +1861,22 @@ function onClick(e) {
   if (!sceneStarted || stage.hidden) return;
   updatePointer(e);
   raycaster.setFromCamera(pointer, camera);
+  // minor constellations first (decorative fun-fact)
+  const minorSprites = minorConstellations.flatMap(g => g.children.filter(ch => ch.isSprite));
+  const mHits = raycaster.intersectObjects(minorSprites, false);
+  if (mHits.length) {
+    const grp = mHits[0].object.parent;
+    if (grp && grp.userData && grp.userData.fact) {
+      tooltipTag.textContent = grp.userData.name.toUpperCase();
+      tooltipBody.innerHTML = grp.userData.fact;
+      tooltip.hidden = false;
+      const sx2 = (pointer.x * 0.5 + 0.5) * innerWidth;
+      const sy2 = (-pointer.y * 0.5 + 0.5) * innerHeight;
+      tooltip.style.left = Math.max(140, Math.min(innerWidth - 140, sx2)) + 'px';
+      tooltip.style.top = Math.max(140, sy2) + 'px';
+      return;
+    }
+  }
   const meshes = planetMeshes.map(o => o.mesh);
   const hits = raycaster.intersectObjects(meshes, false);
   if (hits.length) {
@@ -1666,6 +1936,23 @@ resetBtn.addEventListener('click', () => { unfocus(); if (camera) { camera.posit
 
 /* The galaxy is the main page — launch immediately */
 startScene();
+
+
+/* ---------------- Contact composer (mailto) ---------------- */
+const composeOpenBtn = document.getElementById('compose-open-btn');
+const composerPanel = document.getElementById('composer-panel');
+composeOpenBtn?.addEventListener('click', () => {
+  composerPanel.hidden = !composerPanel.hidden;
+  if (!composerPanel.hidden) document.getElementById('compose-name').focus();
+});
+document.getElementById('compose-send')?.addEventListener('click', () => {
+  const name = document.getElementById('compose-name').value.trim();
+  const from = document.getElementById('compose-from').value.trim();
+  const msg = document.getElementById('compose-msg').value.trim();
+  const subject = encodeURIComponent('Galaxy CV contact' + (name ? ' from ' + name : ''));
+  const body = encodeURIComponent((msg || '(no message typed)') + (from ? '\n\nReply to: ' + from : ''));
+  location.href = `mailto:mansonooi@yahoo.com?subject=${subject}&body=${body}`;
+});
 
 /* ---------------- Planet dragging (sandbox) ---------------- */
 let dragObj = null, dragPlane = null, dragOffset = new THREE.Vector3(), downPos = null, downOnPlanet = null;
@@ -1884,6 +2171,12 @@ function startFallbackScene(reason) {
   placeAll();
   const onResize = () => placeAll();
   addEventListener('resize', onResize);
+
+  // Voices mini-star (testimonials)
+  const vEl = buildVoicesStar();
+  vEl.style.left = '12%'; vEl.style.top = '78%';
+  layer.appendChild(vEl);
+  vEl.addEventListener('click', openVoicesWizard);
 
   fallback = { isDom: true,
     dispose() {
