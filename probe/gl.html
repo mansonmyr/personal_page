@@ -1,0 +1,12 @@
+<!doctype html><html><head><title>GL probe</title></head><body style="background:#000">
+<div id=out style="color:#0f0;font:14px monospace;padding:20px"></div>
+<script>
+const out = document.getElementById('out');
+const lines = [];
+const c = document.createElement('canvas');
+const gl = c.getContext('webgl2') || c.getContext('webgl');
+lines.push('webgl: ' + (gl ? 'YES' : 'NO'));
+if (gl) { gl.clear(gl.COLOR_BUFFER_BIT); lines.push('clear ok'); }
+out.innerHTML = lines.join('<br>');
+document.title = lines.join('|');
+</script></body></html>

@@ -283,8 +283,8 @@ const STATION_TYPE = {
 /* constellation lines (Sickle + body triangle) */
 const LEO_LINES = [
   ['about', 'projects'],       // Regulus → Algieba
-  ['projects', 'contact'],     // Algieba → Algenubi (sickle)
-  ['contact', 'skills'],       // Algenubi → Rasalas (sickle)
+  ['projects', 'certifications'], // Algieba → Algenubi (sickle)
+  ['certifications', 'skills'],   // Algenubi → Rasalas (sickle)
   ['about', 'education'],      // Regulus → Chertan
   ['education', 'experience'], // Chertan → Denebola
   ['education', 'research'],   // Chertan → Zosma (triangle)
@@ -552,8 +552,11 @@ function buildScene() {
   const lineMat = new THREE.LineBasicMaterial({ color: 0xe8f1ff, transparent: true, opacity: 0.5 });
   leoLines = new THREE.Group();
   LEO_LINES.forEach(([a, b]) => {
-    const pa = planetMeshes.find(o => o.p.key === a).group.position;
-    const pb = planetMeshes.find(o => o.p.key === b).group.position;
+    const oa = planetMeshes.find(o => o.p.key === a);
+    const ob = planetMeshes.find(o => o.p.key === b);
+    if (!oa || !ob) return; // never let a stale key kill the scene
+    const pa = oa.group.position;
+    const pb = ob.group.position;
     const mid = pa.clone().lerp(pb, 0.5);
     // slight bow outward from constellation center for elegance
     const center = new THREE.Vector3(0, 0.5, 0);
@@ -816,7 +819,7 @@ function shipArrive(obj) {
 function travelTo(obj) {
   if (!ship || !obj) return;
   const from = ship.position.clone();
-  const to = obj.group.position.clone().add(new THREE.Vector3(1.4, 0.8, 1.4));
+  const to = obj.group.position.clone().add(new THREE.Vector3(2.6, 1.3, 2.6));
   const mid = from.clone().lerp(to, 0.5);
   // arc the path gently outward from constellation center
   const center = new THREE.Vector3(0, 0.5, 0);
@@ -873,7 +876,7 @@ function focusPlanet(obj) {
   const planetPos = new THREE.Vector3(...obj.p.pos);
   const dir = camera.position.clone().sub(planetPos).normalize();
   if (dir.length() < 0.01) dir.set(0, 0.4, 1).normalize();
-  const dist = 6.5 + obj.p.star * 1.5;
+  const dist = 11 + obj.p.star * 1.5;
   fly = {
     t: 0, dur: reducedMotion ? 0.01 : 1.6,
     fromPos: camera.position.clone(),
@@ -1077,6 +1080,8 @@ function startScene() {
       if (renderer.getContext().isContextLost()) throw new Error('WebGL context lost');
     } catch (err) {
       console.error('galaxy build error', err);
+      modeText.textContent = 'ERR: ' + (err.message || err).toString().slice(0, 60);
+      document.title = 'ERR: ' + (err.message || err).toString().slice(0, 90);
       sceneStarted = false;
       swapCanvas();
       startFallbackScene(err.message);
