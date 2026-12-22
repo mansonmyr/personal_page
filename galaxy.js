@@ -104,21 +104,21 @@ const MISSIONS = {
         body: `<p>Unified platform merging the earlier <b>PCE</b> (colocalization) and <b>QILP</b> (line profiling) tools: calibrated TIFF inspection, ROI & 3D measurements, Pearson/Spearman/Manders colocalization, line profiles & FWHM, sensitivity sweeps, traceable Excel/JSON exports, and an optional local Gemma assistant.</p>
         <p>My role: scientific requirements, feature specification, iterative review — implementation substantially AI-assisted (Codex).</p>`,
         tags: ['macOS/Windows', 'ROI & 3D', 'Colocalization', 'Local AI'],
-        links: [{ t: 'Project page ↗', u: 'projects/organellescope.html' }, { t: 'GitHub ↗', u: 'https://github.com/mansonmyr/OrganelleScope' }],
+        links: [{ t: '◎ Open project', u: 'projects/organellescope.html', project: true }, { t: 'GitHub ↗', u: 'https://github.com/mansonmyr/OrganelleScope' }],
       },
       {
         h: 'MINUORA — AI-assisted learning workspace',
         meta: 'YTL AI LAB ILMUCODE JOM BINA HACKATHON 2026 · DEPLOYED',
         body: `<p>Personal learning workspace converting course info (e-learning platforms, PDF syllabi, screenshots, GitHub repos) into structured tasks, realistic schedules and trackable sessions. OCR via Tesseract.js, optional Gemini structuring, deterministic scheduling, missed-session recovery, Focus Mode, calendar export.</p>`,
         tags: ['Tesseract.js', 'Gemini', 'Scheduler', 'Deployed'],
-        links: [{ t: 'Project page ↗', u: 'projects/minuora.html' }, { t: 'Live app ↗', u: 'https://minuora.netlify.app/signin' }, { t: 'GitHub ↗', u: 'https://github.com/mansonmyr/learnflow-ai' }],
+        links: [{ t: '◎ Open project', u: 'projects/minuora.html', project: true }, { t: 'Live app ↗', u: 'https://minuora.netlify.app/signin' }, { t: 'GitHub ↗', u: 'https://github.com/mansonmyr/learnflow-ai' }],
       },
       {
         h: 'Won(da) Won — MYR/KRW travel app',
         meta: 'DEVPOST BUILD WITH AI HACKATHON 2026 · DEPLOYED',
         body: `<p>Helps Malaysian travelers monitor MYR–KRW exchange rates and coordinate currency-exchange decisions for Korea trips: rate visualizations, exchange-target simulations, regional news, collaborative Signal Rooms. Built with the Devpost Learn Skill Pack.</p>`,
         tags: ['Fintech', 'Visualization', 'Deployed'],
-        links: [{ t: 'Project page ↗', u: 'projects/wonda-won.html' }, { t: 'Live app ↗', u: 'https://wondawon.netlify.app' }, { t: 'GitHub ↗', u: 'https://github.com/mansonmyr/Wonda_Won' }],
+        links: [{ t: '◎ Open project', u: 'projects/wonda-won.html', project: true }, { t: 'Live app ↗', u: 'https://wondawon.netlify.app' }, { t: 'GitHub ↗', u: 'https://github.com/mansonmyr/Wonda_Won' }],
       },
       {
         h: 'Computer vision & automation',
@@ -130,7 +130,7 @@ const MISSIONS = {
         </ul>
         <p><i>Development approach: domain expertise + scientific requirements + AI-assisted code generation + iterative review.</i></p>`,
         tags: ['YOLOv10', 'ImageJ macros', 'LabelMe', 'Gradio'],
-        links: [{ t: 'CV project ↗', u: 'projects/automated-cytosolic-microtubule.html' }, { t: 'Fiji macros ↗', u: 'projects/fiji-microtubule-quantification.html' }, { t: 'PCE ↗', u: 'projects/probabilistic-colocalization.html' }, { t: 'QILP ↗', u: 'projects/quick-if-line-profiler.html' }],
+        links: [{ t: '◎ CV project', u: 'projects/automated-cytosolic-microtubule.html', project: true }, { t: '◎ Fiji macros', u: 'projects/fiji-microtubule-quantification.html', project: true }, { t: '◎ PCE', u: 'projects/probabilistic-colocalization.html', project: true }, { t: '◎ QILP', u: 'projects/quick-if-line-profiler.html', project: true }],
       },
     ],
   },
@@ -200,20 +200,6 @@ const MISSIONS = {
         </ul>`,
         tags: ['UTokyo GCI', 'Kyunghee', 'Hanyang'],
       },
-      {
-        h: 'Certifications',
-        meta: '2021 – 2026',
-        body: `<ul>
-        <li>Applied AI Foundations — OpenAI (2026)</li>
-        <li>Google AI Professional — Google Career Certificate (2026)</li>
-        <li>Code in Place 2026 — Stanford University <a href="https://codeinplace.stanford.edu/cip6/certificate/1r3auj" target="_blank" rel="noreferrer">↗</a></li>
-        <li>Python for ML & Data Science; 100 Days of Code — Udemy (2026) <a href="https://www.udemy.com/certificate/UC-db310a9c-894b-4d5f-813c-1e81deb2a524/" target="_blank" rel="noreferrer">↗</a></li>
-        <li>Higher Education Course in AI — ENEB (2026) · M1 in SQL — TalentLabs (2026) <a href="https://www.talentlabs.org/certificate/4_pXTTysTZOiuXL4d-5rlw" target="_blank" rel="noreferrer">↗</a></li>
-        <li>Python Basics for Data Science — IBM (2026)</li>
-        <li>TEFL — MOHRSS China (2025) · CITI Social/Behavioral RCR (2023–2028) · Clinical Research Associate — CCRPS (2021–2031)</li>
-        </ul>`,
-        tags: ['Stanford', 'Google', 'IBM', 'CITI'],
-      },
     ],
   },
   skills: {
@@ -244,22 +230,34 @@ const MISSIONS = {
       },
     ],
   },
-  contact: {
-    label: 'TRANSMISSION', title: 'Contact · Open a channel',
-    planetName: 'Beacon',
-    hover: '<b>Contact</b><br>Email, LinkedIn, GitHub — and the CV dossier for download.',
+  certifications: {
+    label: 'CERTIFICATIONS', title: 'Certifications · Credentials',
+    planetName: 'Algenubi · ε',
+    hover: '<b>Certifications & credentials</b><br>Stanford, Google, IBM, CITI and more.',
     slides: [
       {
-        h: 'Open a channel',
-        meta: 'MALAYSIA · EARTH · SOL SYSTEM',
-        body: `<p>Interested in opportunities connecting biomedical research, quantitative imaging, AI, scientific software, clinical research, or applied technical problem-solving.</p>
-        <p><b>Email:</b> mansonooi@yahoo.com</p>
-        <p><b>Languages:</b> EN · 中文 · BM · 粤 · 한국어 (beginner)</p>`,
-        tags: ['Email', 'LinkedIn', 'GitHub'],
+        h: 'Certifications & credentials',
+        meta: '2021 – 2026 · VIEW CERTIFICATES IN-PAGE',
+        body: `<ul>
+        <li><b>Master of Artificial Intelligence</b> — Monash University · 08/2026–Present · WAM 82 / GPA 3.5.</li>
+        <li><b>Code in Place 2026</b> — Stanford University.</li>
+        <li><b>Applied AI Foundations</b> — OpenAI · 2026.</li>
+        <li><b>Google AI Professional</b> — Google Career Certificate · 2026.</li>
+        <li><b>Python for ML & Data Science</b> — Udemy · June 2026.</li>
+        <li><b>100 Days of Code: Python Pro Bootcamp</b> — Udemy · May 2026.</li>
+        <li><b>Higher Education Course in AI</b> — ENEB · Feb 2026.</li>
+        <li><b>M1 in SQL</b> — TalentLabs · Jan 2026.</li>
+        <li><b>Python Basics for Data Science</b> — IBM · Jan 2026.</li>
+        <li><b>TEFL Certificate</b> — MOHRSS China · Nov 2025.</li>
+        <li><b>Social & Behavioral RCR</b> — CITI Program · 2023–2028.</li>
+        <li><b>Clinical Research Associate</b> — CCRPS · 2021–2031.</li>
+        </ul>
+        <p><i>Click a certificate below to view it inside this window.</i></p>`,
+        tags: ['Stanford', 'Google', 'IBM', 'CITI'],
         links: [
-          { t: '⤓ CV (PDF)', u: 'assets/documents/CV_KaiHongOoi.pdf', dl: true },
-          { t: 'LinkedIn ↗', u: 'https://www.linkedin.com/in/mk-990801' },
-          { t: 'GitHub ↗', u: 'https://github.com/mansonmyr' },
+          { t: '◎ Code in Place — Stanford', u: 'https://codeinplace.stanford.edu/cip6/certificate/1r3auj', embed: true },
+          { t: '◎ Python for ML & DS — Udemy', u: 'https://www.udemy.com/certificate/UC-db310a9c-894b-4d5f-813c-1e81deb2a524/', embed: true },
+          { t: '◎ M1 in SQL — TalentLabs', u: 'https://www.talentlabs.org/certificate/4_pXTTysTZOiuXL4d-5rlw', embed: true },
         ],
       },
     ],
@@ -274,7 +272,7 @@ const PLANETS = [
   { key: 'research',   name: 'Zosma · δ',    color: 0xd9c9ff, radius: 0.34, pos: [4.4, 3.0, 0.8],  star: 0.75 },
   { key: 'education',  name: 'Chertan · θ',  color: 0xc2f0dd, radius: 0.32, pos: [1.7, 1.1, -0.3], star: 0.65 },
   { key: 'skills',     name: 'Rasalas · μ',  color: 0xffdfc2, radius: 0.30, pos: [-6.5, 3.4, 0.6], star: 0.6 },
-  { key: 'contact',    name: 'Algenubi · ε', color: 0xc2e8ff, radius: 0.30, pos: [-5.7, 2.1, -0.5], star: 0.6 },
+  { key: 'certifications', name: 'Algenubi · ε', color: 0xc2e8ff, radius: 0.30, pos: [-5.7, 2.1, -0.5], star: 0.6 },
 ];
 
 /* which station rises from each Leo star */
@@ -285,7 +283,7 @@ const STATION_TYPE = {
   research: 'spire',
   education: 'campus',
   skills: 'ringstation',
-  contact: 'beacon',
+  certifications: 'beacon',
 };
 
 /* constellation lines (Sickle + body triangle) */
@@ -1039,7 +1037,9 @@ function openWizard(key) {
     div.setAttribute('aria-hidden', i !== 0);
     let links = '';
     if (s.links) links = `<div class="slide-tags">${s.links.map(l =>
-      `<a class="slide-btn" href="${l.u}"${l.dl ? ' download' : ' target="_blank" rel="noreferrer"'}>${l.t}</a>`).join('')}</div>`;
+      l.embed || l.project
+        ? `<button class="slide-btn" type="button" data-embed="${l.u}" data-project="${l.project || ''}">${l.t}</button>`
+        : `<a class="slide-btn" href="${l.u}"${l.dl ? ' download' : ' target="_blank" rel="noreferrer"'}>${l.t}</a>`).join('')}</div>`;
     div.innerHTML = `<h3>${s.h}</h3><div class="slide-meta">${s.meta}</div>${s.body}
       ${s.tags ? `<div class="slide-tags">${s.tags.map(t => `<span>${t}</span>`).join('')}</div>` : ''}${links}`;
     track.appendChild(div);
@@ -1111,6 +1111,133 @@ addEventListener('keydown', e => {
   }
 });
 
+
+/* ---------------- Embedded viewer (certificates, project pages) ---------------- */
+const viewer = document.getElementById('viewer');
+const viewerTitle = document.getElementById('viewer-title');
+const viewerKicker = document.getElementById('viewer-kicker');
+const viewerFrame = document.getElementById('viewer-frame');
+const viewerFallback = document.getElementById('viewer-fallback');
+const viewerLoading = document.getElementById('viewer-loading');
+const viewerPanel = viewer.querySelector('.viewer-panel');
+
+function openViewer(url, title, kicker, anchorScreenPos) {
+  viewerTitle.textContent = title;
+  viewerKicker.textContent = kicker || 'EXTERNAL LINK';
+  viewer.dataset.mode = 'iframe';
+  const pvEl = document.getElementById('pv-content');
+  if (pvEl) pvEl.innerHTML = '';
+  viewerFallback.hidden = true;
+  viewerLoading.classList.remove('done');
+  viewerFrame.src = url;
+  viewer.hidden = false;
+  // star-anchored pop-in
+  if (anchorScreenPos) {
+    viewerPanel.style.setProperty('--sx', anchorScreenPos.x + 'px');
+    viewerPanel.style.setProperty('--sy', anchorScreenPos.y + 'px');
+    viewerPanel.classList.add('from-star');
+  } else {
+    viewerPanel.classList.remove('from-star');
+  }
+  // hide after load (or show fallback if the frame fails ~ X-Frame-Options)
+  let settled = false;
+  const done = () => { viewerLoading.classList.add('done'); settled = true; };
+  viewerFrame.onload = () => setTimeout(done, 350);
+  setTimeout(() => {
+    if (!settled && viewer.dataset.mode === 'iframe' && !viewer.hidden) {
+      // couldn't load (likely embedding blocked)
+      viewerFallback.hidden = false;
+      viewerLoading.classList.add('done');
+    }
+  }, 3800);
+}
+
+function closeViewer() {
+  viewer.hidden = true;
+  viewer.dataset.mode = '';
+  viewerFrame.src = 'about:blank';
+  const pv = document.getElementById('pv-content');
+  if (pv) pv.innerHTML = '';
+}
+
+document.getElementById('viewer-close').addEventListener('click', closeViewer);
+document.getElementById('viewer-backdrop').addEventListener('click', closeViewer);
+document.getElementById('viewer-external').addEventListener('click', () => { if (viewerFrame.src && viewerFrame.src !== 'about:blank') open(viewerFrame.src, '_blank', 'noreferrer'); });
+document.getElementById('viewer-open-external').addEventListener('click', () => { if (viewerFrame.src && viewerFrame.src !== 'about:blank') open(viewerFrame.src, '_blank', 'noreferrer'); });
+
+// project pop-up: two-column layout built from the project page's own HTML
+async function openProjectViewer(pageUrl, anchorScreenPos) {
+  try {
+    const res = await fetch(pageUrl);
+    const html = await res.text();
+    const doc = new DOMParser().parseFromString(html, 'text/html');
+    const title = doc.querySelector('.detail-hero h1')?.textContent?.trim() || 'Project';
+    const lede = doc.querySelector('.detail-lede')?.textContent?.trim() || '';
+    const kicker = doc.querySelector('.detail-kicker')?.textContent?.trim() || 'Project';
+    const actions = [...doc.querySelectorAll('.detail-actions a')].map(a =>
+      `<a class="slide-btn" href="${a.href}" target="_blank" rel="noreferrer">${a.textContent.trim()}</a>`).join('');
+    const fig = doc.querySelector('.project-figure')?.outerHTML || '';
+    const sections = [...doc.querySelectorAll('.project-page > section:not(.detail-hero), .project-page section:not(.detail-hero)')]
+      .map(s => `<section class="pv-section">${s.innerHTML}</section>`).join('');
+
+    // build two-column content inside the viewer
+    viewer.dataset.mode = 'project';
+    viewerTitle.textContent = title;
+    viewerKicker.textContent = kicker.toUpperCase();
+    viewerFallback.hidden = true;
+    viewerLoading.classList.add('done');
+    viewerFrame.src = 'about:blank';
+    // swap iframe for HTML content
+    const body = document.getElementById('viewer-body');
+    body.dataset.mode = 'project';
+    let pv = document.getElementById('pv-content');
+    if (!pv) {
+      pv = document.createElement('div');
+      pv.id = 'pv-content';
+      pv.className = 'pv-content';
+      body.appendChild(pv);
+    }
+    pv.innerHTML = `
+      <div class="pv-left">
+        <p class="pv-lede">${lede}</p>
+        <div class="pv-actions">${actions}</div>
+        <figure class="pv-figure">${fig.replace('<a ', '<a target="_blank" rel="noreferrer" ')}</figure>
+      </div>
+      <div class="pv-right">${sections}</div>`;
+    viewer.hidden = false;
+    if (anchorScreenPos) {
+      viewerPanel.style.setProperty('--sx', anchorScreenPos.x + 'px');
+      viewerPanel.style.setProperty('--sy', anchorScreenPos.y + 'px');
+      viewerPanel.classList.add('from-star');
+    } else viewerPanel.classList.remove('from-star');
+  } catch (err) {
+    openViewer(pageUrl, 'Project', 'PROJECT', null);
+  }
+}
+
+// project content cleanup on close
+viewer.addEventListener('transitionend', () => {});
+
+
+
+// intercept clicks on embed/project buttons inside wizard slides
+wizardStage.addEventListener('click', e => {
+  const btn = e.target.closest('button[data-embed]');
+  if (!btn) return;
+  const url = btn.dataset.embed;
+  const isProject = btn.dataset.project === 'true';
+  // anchor: current pointer position
+  const anchor = { x: e.clientX, y: e.clientY };
+  if (isProject) openProjectViewer(url, anchor);
+  else openViewer(url, btn.textContent.trim(), 'CERTIFICATE', anchor);
+});
+
+// keyboard
+addEventListener('keydown', e => {
+  if (e.key === 'Escape' && !viewer.hidden) closeViewer();
+});
+
+/* ---------------- Docked behaviour: star-hop + reopen ---------------- */
 /* ---------------- Constellation quick-jump ---------------- */
 PLANETS.forEach(p => {
   const b = document.createElement('button');
@@ -1130,13 +1257,18 @@ function onClick(e) {
   if (!sceneStarted || stage.hidden) return;
   updatePointer(e);
   raycaster.setFromCamera(pointer, camera);
-  if (focus) return; // clicking while focused: ignore planets (UI buttons handle nav)
   const meshes = planetMeshes.map(o => o.mesh);
   const hits = raycaster.intersectObjects(meshes, false);
   if (hits.length) {
     const obj = planetMeshes.find(o => o.mesh === hits[0].object);
-    if (focus && focus !== obj) unfocus();
-    travelTo(obj);
+    if (focus === obj) {
+      // docked at this star: re-open its dossier
+      openWizard(obj.p.key);
+    } else {
+      // free or docked elsewhere: fly to the clicked star
+      if (focus) unfocus();
+      travelTo(obj);
+    }
   }
 }
 
