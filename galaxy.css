@@ -627,7 +627,7 @@ svg { width: 15px; height: 15px; flex: none; }
 
 /* ---------------- Skills radar panel ---------------- */
 .radar-panel { margin-top: 14px; width: 100%; display: flex; justify-content: center; }
-.radar-wrap { display: flex; gap: 24px; align-items: center; flex-wrap: wrap; justify-content: center; width: 100%; }
+.radar-wrap { display: flex; gap: 30px; align-items: center; flex-wrap: wrap; justify-content: center; width: 100%; padding-left: 24px; }
 .radar-svg { width: min(330px, 82vw); height: auto; flex: none; display: block; margin: 0 auto; }
 .radar-ring { fill: none; stroke: rgba(168,230,255,.18); stroke-width: 1; }
 .radar-axis { stroke: rgba(168,230,255,.14); stroke-width: 1; }
@@ -713,4 +713,4 @@ svg { width: 15px; height: 15px; flex: none; }
   background: rgba(110,231,160,.12); border: 1px solid rgba(110,231,160,.4);
   border-radius: 4px; padding: 1px 6px;
 }
-.radar-label { font-size: 12.5px !important; }
+.radar-label { font-size: 11.5px !important; }

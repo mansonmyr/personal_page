@@ -220,6 +220,13 @@ const MISSIONS = {
     hover: '<b>Technical skills</b><br>From MINFLUX super-resolution to Python & YOLOv10 pipelines.',
     slides: [
       {
+        h: 'Instrument panel — skill-to-evidence map',
+        meta: 'HOVER A SKILL TO SEE WHERE IT WAS USED',
+        radar: true,
+        body: `<p>Hover (or tap) a skill on the panel — the projects, roles and credentials it powered light up.</p><div id="radar-panel" class="radar-panel"></div>`,
+        tags: ['Evidence map'],
+      },
+      {
         h: 'Laboratory & microscopy',
         meta: 'ESTABLISHED',
         body: `<p><b>Laboratory:</b> cell culture · immunostaining · Western blot · crosslinking Co-IP · sucrose gradient centrifugation · molecular cloning · PCR.</p>
@@ -239,13 +246,6 @@ const MISSIONS = {
         meta: 'DEVELOPING',
         body: `<p>Python coursework & project workflows · SQL fundamentals · dataset annotation & preparation · object-detection experimentation (YOLOv10) · scientific requirements & functional validation · GitHub-based project work · scientific software prototyping.</p>`,
         tags: ['Python', 'SQL', 'YOLOv10', 'GitHub'],
-      },
-      {
-        h: 'Instrument panel — skill-to-evidence map',
-        meta: 'HOVER A SKILL TO SEE WHERE IT WAS USED',
-        radar: true,
-        body: `<p>Hover (or tap) a skill on the panel below — the projects and roles it powered light up.</p><div id="radar-panel" class="radar-panel"></div>`,
-        tags: ['Evidence map'],
       },
     ],
   },
@@ -1417,6 +1417,22 @@ function hideTooltip() {
 function checkHover() {
   if (stage.hidden || !sceneStarted || focus) return;
   raycaster.setFromCamera(pointer, camera);
+  // minor constellations: hover-only fun facts
+  const minorSprites = minorConstellations.flatMap(g => g.children.filter(ch => ch.isSprite));
+  const mHits = raycaster.intersectObjects(minorSprites, false);
+  if (mHits.length) {
+    const grp = mHits[0].object.parent;
+    if (grp && grp.userData && grp.userData.fact) {
+      tooltipTag.textContent = grp.userData.name.toUpperCase();
+      tooltipBody.innerHTML = grp.userData.fact;
+      tooltip.hidden = false;
+      renderer.domElement.style.cursor = 'pointer';
+      return;
+    }
+  } else if ((tooltipTag.textContent.startsWith('CASSIOPEIA') || tooltipTag.textContent.startsWith('ORION')) && !tooltip.hidden) {
+    tooltip.hidden = true;
+    renderer.domElement.style.cursor = 'grab';
+  }
   const meshes = planetMeshes.map(o => o.mesh);
   const hits = raycaster.intersectObjects(meshes, false);
   if (hits.length) {
@@ -1482,19 +1498,21 @@ function renderPubFilter() {
 
 /* ---------------- Skills radar panel (skill-to-evidence map) ---------------- */
 const SKILL_EVIDENCE = [
-  { skill: 'Python & AI', level: 2.6, evidence: ['Monash MAI', 'YOLOv10 microtubule detection', 'MINUORA', 'Won(da) Won'] },
-  { skill: 'Microscopy', level: 4.9, short: 'Micros.' , evidence: ['HKUST(GZ) Research Assistant', 'OrganelleScope', 'MINFLUX/STED/SIM/STORM'] },
-  { skill: 'Image analysis', level: 4.1, short: 'Img. analysis', evidence: ['Fiji/ImageJ macros', 'OrganelleScope', 'YOLOv10 prototype'] },
-  { skill: 'Research ethics', level: 4.6, evidence: ['MHRE (UM/JHU)', 'SIDCER-FERCAP 2022', 'TMF/eTMF at Syneos'] },
-  { skill: 'Writing', level: 4.4, evidence: ['10 publications', 'BMJ Innovations', 'Springer chapter'] },
+  { skill: 'Python & AI', level: 2.6, evidence: ['Monash MAI (current)', 'YOLOv10 microtubule detection', 'MINUORA · Won(da) Won', 'Google AI Professional cert', 'IBM Python Basics cert'] },
+  { skill: 'Microscopy', level: 4.9, evidence: ['HKUST(GZ) Research Assistant', 'OrganelleScope', 'MINFLUX · STED · SIM · STORM'] },
+  { skill: 'Image analysis', level: 4.1, evidence: ['Fiji/ImageJ macros', 'OrganelleScope', 'YOLOv10 prototype'] },
+  { skill: 'Research ethics', level: 4.6, evidence: ['MHRE (UM/JHU)', 'SIDCER-FERCAP 2022', 'TMF/eTMF at Syneos', 'CITI RCR cert'] },
+  { skill: 'Scientific writing', level: 4.4, evidence: ['10 publications', 'BMJ Innovations', 'Springer chapter'] },
   { skill: 'Wet-lab', level: 3.8, evidence: ['HKUST(GZ): Western blot, Co-IP, cloning', 'Sunway BSc'] },
+  { skill: 'Flow cytometry', level: 3.2, evidence: ['BD FACSymphony A1', 'FlowJo cell-cycle analysis', 'HKUST(GZ)'] },
+  { skill: 'Bioinformatics', level: 3.4, evidence: ['HIV-1 G-quadruplex BSc project', 'NCBI BLASTn · GO/KEGG'] },
 ];
 
 function renderRadarPanel() {
   const panel = document.getElementById('radar-panel');
   if (!panel || panel.dataset.done) return;
   panel.dataset.done = '1';
-  const size = 320, cx = size / 2, cy = size / 2 - 4, R = 70;
+  const size = 400, cx = size / 2, cy = size / 2, R = 92;
   const n = SKILL_EVIDENCE.length;
   const pt = (i, r) => {
     const a = (i / n) * Math.PI * 2 - Math.PI / 2;
@@ -1515,9 +1533,9 @@ function renderRadarPanel() {
     return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4" class="radar-dot" data-i="${i}"/>`;
   }).join('');
   const labels = SKILL_EVIDENCE.map((s, i) => {
-    const [x, y] = pt(i, R + 34);
-    const anchor = x < cx - 10 ? 'end' : (x > cx + 10 ? 'start' : 'middle');
-    return `<text x="${x.toFixed(1)}" y="${(y + 4).toFixed(1)}" text-anchor="${anchor}" class="radar-label" data-i="${i}">${s.short || s.skill}</text>`;
+    const [x, y] = pt(i, R + 26);
+    const anchor = x < cx - 12 ? 'end' : (x > cx + 12 ? 'start' : 'middle');
+    return `<text x="${x.toFixed(1)}" y="${(y + 4).toFixed(1)}" text-anchor="${anchor}" class="radar-label" data-i="${i}">${s.skill}</text>`;
   }).join('');
   panel.innerHTML = `
     <div class="radar-wrap">
@@ -1539,7 +1557,6 @@ function renderRadarPanel() {
     el.addEventListener('click', show);
   });
 }
-
 function openWizard(key) {
   const m = MISSIONS[key];
   if (!m) return;
@@ -1890,22 +1907,6 @@ function onClick(e) {
   if (!sceneStarted || stage.hidden) return;
   updatePointer(e);
   raycaster.setFromCamera(pointer, camera);
-  // minor constellations first (decorative fun-fact)
-  const minorSprites = minorConstellations.flatMap(g => g.children.filter(ch => ch.isSprite));
-  const mHits = raycaster.intersectObjects(minorSprites, false);
-  if (mHits.length) {
-    const grp = mHits[0].object.parent;
-    if (grp && grp.userData && grp.userData.fact) {
-      tooltipTag.textContent = grp.userData.name.toUpperCase();
-      tooltipBody.innerHTML = grp.userData.fact;
-      tooltip.hidden = false;
-      const sx2 = (pointer.x * 0.5 + 0.5) * innerWidth;
-      const sy2 = (-pointer.y * 0.5 + 0.5) * innerHeight;
-      tooltip.style.left = Math.max(140, Math.min(innerWidth - 140, sx2)) + 'px';
-      tooltip.style.top = Math.max(140, sy2) + 'px';
-      return;
-    }
-  }
   const meshes = planetMeshes.map(o => o.mesh);
   const hits = raycaster.intersectObjects(meshes, false);
   if (hits.length) {
