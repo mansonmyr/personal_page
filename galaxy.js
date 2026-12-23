@@ -1499,12 +1499,12 @@ function renderPubFilter() {
 /* ---------------- Skills radar panel (skill-to-evidence map) ---------------- */
 const SKILL_EVIDENCE = [
   { skill: 'Python & AI', level: 2.6, evidence: ['Monash MAI (current)', 'YOLOv10 microtubule detection', 'MINUORA · Won(da) Won', 'Google AI Professional cert', 'IBM Python Basics cert'] },
-  { skill: 'Microscopy', level: 4.9, evidence: ['HKUST(GZ) Research Assistant', 'OrganelleScope', 'MINFLUX · STED · SIM · STORM'] },
+  { skill: 'Microscopy', level: 4.9, evidence: ['Expansion Microscopy', 'Zeiss ZEN Blue', 'MINFLUX · STED · SIM · STORM', 'HKUST(GZ) Research Assistant'] },
   { skill: 'Image analysis', level: 4.1, evidence: ['Fiji/ImageJ macros', 'OrganelleScope', 'YOLOv10 prototype'] },
   { skill: 'Research ethics', level: 4.6, evidence: ['MHRE (UM/JHU)', 'SIDCER-FERCAP 2022', 'TMF/eTMF at Syneos', 'CITI RCR cert'] },
   { skill: 'Scientific writing', level: 4.4, evidence: ['10 publications', 'BMJ Innovations', 'Springer chapter'] },
-  { skill: 'Wet-lab', level: 3.8, evidence: ['HKUST(GZ): Western blot, Co-IP, cloning', 'Sunway BSc'] },
-  { skill: 'Statistical analysis', level: 3.2, evidence: ['GraphPad Prism · SPSS · Tableau', 'Quantitative survey study (UMMC)', 'Bibliometric analyses'] },
+  { skill: 'Wet-lab', level: 3.8, evidence: ['Cell culture · Immunostaining', 'Western blot · Co-IP', 'Molecular cloning · PCR', 'Sucrose gradient centrifugation', 'HKUST(GZ) · Sunway BSc'] },
+  { skill: 'Statistical analysis', level: 3.2, evidence: ['GraphPad Prism · SPSS · Tableau', 'Quantitative survey study (UMMC)'] },
   { skill: 'Bioinformatics', level: 3.4, evidence: ['HIV-1 G-quadruplex BSc project', 'NCBI BLASTn · GO/KEGG'] },
 ];
 
