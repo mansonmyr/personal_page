@@ -1499,7 +1499,7 @@ function renderPubFilter() {
 /* ---------------- Skills radar panel (skill-to-evidence map) ---------------- */
 const SKILL_EVIDENCE = [
   { skill: 'Python & AI', level: 2.6, evidence: ['Monash MAI (current)', 'YOLOv10 microtubule detection', 'MINUORA · Won(da) Won', 'Google AI Professional cert', 'IBM Python Basics cert'] },
-  { skill: 'Microscopy', level: 4.9, evidence: ['Expansion Microscopy', 'Zeiss ZEN Blue', 'MINFLUX · STED · SIM · STORM', 'HKUST(GZ) Research Assistant'] },
+  { skill: 'Microscopy', level: 4.9, evidence: ['Expansion Microscopy', 'Zeiss ZEN Blue', 'MINFLUX · STED · SIM · STORM'] },
   { skill: 'Image analysis', level: 4.1, evidence: ['Fiji/ImageJ macros', 'OrganelleScope', 'YOLOv10 prototype'] },
   { skill: 'Research ethics', level: 4.6, evidence: ['MHRE (UM/JHU)', 'SIDCER-FERCAP 2022', 'TMF/eTMF at Syneos', 'CITI RCR cert'] },
   { skill: 'Scientific writing', level: 4.4, evidence: ['10 publications', 'BMJ Innovations', 'Springer chapter'] },
@@ -1539,7 +1539,7 @@ function renderRadarPanel() {
   }).join('');
   panel.innerHTML = `
     <div class="radar-wrap">
-      <svg viewBox="0 0 ${size} ${size}" class="radar-svg">
+      <svg viewBox="-50 0 ${size + 50} ${size}" class="radar-svg">
         ${rings}${axes}
         <polygon points="${polyPts}" class="radar-poly"/>
         ${dots}${labels}
