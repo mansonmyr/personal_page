@@ -1504,7 +1504,7 @@ const SKILL_EVIDENCE = [
   { skill: 'Research ethics', level: 4.6, evidence: ['MHRE (UM/JHU)', 'SIDCER-FERCAP 2022', 'TMF/eTMF at Syneos', 'CITI RCR cert'] },
   { skill: 'Scientific writing', level: 4.4, evidence: ['10 publications', 'BMJ Innovations', 'Springer chapter'] },
   { skill: 'Wet-lab', level: 3.8, evidence: ['HKUST(GZ): Western blot, Co-IP, cloning', 'Sunway BSc'] },
-  { skill: 'Flow cytometry', level: 3.2, evidence: ['BD FACSymphony A1', 'FlowJo cell-cycle analysis', 'HKUST(GZ)'] },
+  { skill: 'Statistical analysis', level: 3.2, evidence: ['GraphPad Prism · SPSS · Tableau', 'Quantitative survey study (UMMC)', 'Bibliometric analyses'] },
   { skill: 'Bioinformatics', level: 3.4, evidence: ['HIV-1 G-quadruplex BSc project', 'NCBI BLASTn · GO/KEGG'] },
 ];
 
