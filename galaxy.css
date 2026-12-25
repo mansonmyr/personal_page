@@ -717,6 +717,8 @@ svg { width: 15px; height: 15px; flex: none; }
 
 /* ---------------- DataCamp track expander ---------------- */
 .dc-track { margin: 0 0 6px; border: none; background: transparent; }
+.dc-track summary { padding-left: 20px; text-indent: -20px; }
+.dc-body { margin-left: 0; }
 .dc-track summary {
   cursor: pointer; padding: 0;
   font-family: var(--font-body); font-size: 16px;
@@ -732,7 +734,7 @@ svg { width: 15px; height: 15px; flex: none; }
   color: #9ff0c6; border: 1px solid rgba(110,231,160,.4); border-radius: 999px;
   padding: 2px 9px; background: rgba(110,231,160,.1);
 }
-.dc-body { padding: 6px 0 8px 18px; border-top: none; }
+.dc-body { padding: 6px 0 8px 20px; border-top: none; }
 .dc-body ul { padding-left: 18px; margin: 4px 0; }
 .dc-body li { font-size: 14.5px; color: var(--ink); margin-bottom: 10px; font-weight: 300; line-height: 1.6; }
 .dc-body li b { color: var(--ink); font-weight: 600; }
