@@ -207,7 +207,7 @@ const MISSIONS = {
         meta: 'ONGOING',
         body: `<ul>
         <li><b>GCI World 2026</b> — Matsuo-Iwasawa Laboratory, The University of Tokyo (09–12/2026).</li>
-        <li><b>Kyunghee Virtual Winter School</b> (12/2026–01/2027) — listening & speaking.</li>
+        <li><b>Kyunghee Virtual Winter School</b> (12/2026–01/2027) — Listening & Speaking Korean.</li>
         <li><b>Hanyang International Summer School</b> (06–07/2026) — beginner Korean.</li>
         </ul>`,
         tags: ['UTokyo GCI', 'Kyunghee', 'Hanyang'],
