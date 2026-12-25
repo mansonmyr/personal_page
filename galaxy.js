@@ -270,6 +270,21 @@ const MISSIONS = {
         <li><b>Social & Behavioral RCR</b> — CITI Program · 2023–2028.</li>
         <li><b>Clinical Research Associate</b> — CCRPS · 2021–2031.</li>
         </ul>
+        <details class="dc-track">
+          <summary><span class="dc-arrow">▸</span> <b>DataCamp — Associate AI Engineer for Developers</b> · Career Track · 9 courses · <span class="dc-done">COMPLETED</span></summary>
+          <div class="dc-body">
+            <p>Courses: OpenAI API · Prompt Engineering · Hugging Face · LLMOps · Responses API · Embeddings · Pinecone (vector database) · Software Engineering in Python · MCP (Model Context Protocol).</p>
+            <p class="dc-sub">Sub-tracks also completed:</p>
+            <ul>
+              <li><b>Associate Python Developer</b> — Career Track</li>
+              <li><b>AI Agent Fundamentals</b> — 3 courses + AI-agents cheat sheet</li>
+              <li><b>Developing Applications with LangChain</b> — 3 courses (LLM apps, RAG, agentic systems)</li>
+              <li><b>AI for Software Engineering</b> — 4 courses (AI-assisted coding, Copilot, Windsurf, Replit)</li>
+              <li><b>GitHub Foundation</b> — 4 courses (Intro & Intermediate Git and GitHub)</li>
+              <li><b>n8n Fundamentals</b> — workflow automation</li>
+            </ul>
+          </div>
+        </details>
         `,
         tags: ['Stanford', 'Google', 'IBM', 'CITI'],
       },
