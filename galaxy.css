@@ -725,6 +725,7 @@ svg { width: 15px; height: 15px; flex: none; }
   color: var(--ink); list-style: none; display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
   line-height: 1.6;
 }
+.dc-meta { color: var(--ink-dim); font-weight: 400; margin-left: 10px; }
 .dc-track summary::-webkit-details-marker { display: none; }
 .dc-arrow { color: var(--holo); display: inline-block; transition: transform .25s ease; }
 .dc-track[open] .dc-arrow { transform: rotate(90deg); }

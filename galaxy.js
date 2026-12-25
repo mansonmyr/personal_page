@@ -259,7 +259,7 @@ const MISSIONS = {
         meta: '2021 – 2026 · VIEW CERTIFICATES IN-PAGE',
         body: `<ul>
         <details class="dc-track">
-          <summary><span class="dc-arrow">▸</span> <b>DataCamp — Associate AI Engineer for Developers</b> · Career Track · 2026.</summary>
+          <summary><span class="dc-arrow">▸</span><b>DataCamp — Associate AI Engineer for Developers</b><span class="dc-meta">&nbsp;· Career Track · 2026.</span></summary>
           <ul class="dc-body">
             <li><b>Associate Python Developer</b> — Career Track</li>
             <li><b>AI Agent Fundamentals</b> — Skill Track</li>
