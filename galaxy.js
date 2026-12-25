@@ -283,7 +283,6 @@ const MISSIONS = {
         <li><b>Clinical Research Associate</b> — CCRPS · 2021–2031.</li>
         </ul>
         `,
-        tags: ['Stanford', 'Google', 'IBM', 'CITI'],
       },
     ],
   },
